@@ -14,7 +14,7 @@ export function CartDrawer({ isOpen, onClose }: CartDrawerProps) {
 
   return (
     <>
-      {isOpen ? <button type="button" aria-label="Close cart" onClick={onClose} className="fixed inset-0 z-[60] bg-foreground/40 backdrop-blur-[3px]" /> : null}
+      {isOpen ? <button type="button" data-button-shape="square" aria-label="Close cart" onClick={onClose} className="fixed inset-0 z-[60] bg-foreground/40 backdrop-blur-[3px]" /> : null}
       <aside
         aria-label="Shopping cart"
         aria-hidden={!isOpen}

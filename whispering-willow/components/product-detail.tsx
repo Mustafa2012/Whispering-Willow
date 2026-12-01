@@ -43,7 +43,7 @@ export function ProductDetail({ product }: { product: Product }) {
             {images.length > 1 ? (
               <div className="mt-3 flex gap-3 overflow-x-auto pb-2" aria-label="Product images">
                 {images.map((image, index) => (
-                  <button key={`${image}-${index}`} type="button" onClick={() => setSelectedImage(image)} aria-label={`Show product image ${index + 1}`} aria-pressed={selectedImage === image} className={`h-20 w-20 shrink-0 overflow-hidden border-2 transition-colors ${selectedImage === image ? 'border-primary' : 'border-transparent hover:border-border'}`}>
+                  <button key={`${image}-${index}`} type="button" data-button-shape="square" onClick={() => setSelectedImage(image)} aria-label={`Show product image ${index + 1}`} aria-pressed={selectedImage === image} className={`h-20 w-20 shrink-0 overflow-hidden border-2 transition-colors ${selectedImage === image ? 'border-primary' : 'border-transparent hover:border-border'}`}>
                     <img src={image} alt="" className="h-full w-full object-cover" />
                   </button>
                 ))}
