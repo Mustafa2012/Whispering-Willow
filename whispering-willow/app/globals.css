@@ -114,6 +114,15 @@
   }
 }
 
+.hide-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.hide-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
 .newsletter-backdrop {
   animation: newsletter-backdrop-in 300ms ease-out both;
 }

@@ -122,15 +122,15 @@ export function ProductGrid({ products }: ProductGridProps) {
                         <h3 id={`shop-category-${slugifyProductName(item)}`} className="font-serif text-3xl text-foreground">
                           {item}
                         </h3>
-                        <div className="flex items-center gap-4">
-                          <span className="text-sm text-muted-foreground">{categoryProducts.length} pieces</span>
-                          <Link href={`/?category=${encodeURIComponent(item)}#shop`} className="inline-flex items-center gap-1 text-sm text-primary hover:underline">
+                        <div className="flex items-center gap-2 sm:gap-4">
+                          <span className="hidden text-sm text-muted-foreground sm:inline">{categoryProducts.length} pieces</span>
+                          <Link href={`/?category=${encodeURIComponent(item)}#shop`} className="inline-flex items-center gap-1.5 rounded-full bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground transition-colors hover:bg-primary/85 sm:px-4 sm:text-sm">
                             View all
                             <ArrowRight className="h-4 w-4" aria-hidden="true" />
                           </Link>
                         </div>
                       </div>
-                      <div className="flex snap-x snap-mandatory gap-3 overflow-x-auto overscroll-x-contain pb-3 sm:gap-4">
+                      <div className="hide-scrollbar flex snap-x snap-mandatory gap-3 overflow-x-auto overscroll-x-contain pb-3 sm:gap-4">
                         {categoryProducts.map((p) => (
                           <article
                             key={p.id ?? p.name}
