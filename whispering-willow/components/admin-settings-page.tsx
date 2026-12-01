@@ -23,6 +23,8 @@ type SettingsForm = {
   bankAccountName: string
   bankAccountNumber: string
   bankTransferEnabled: boolean
+  giftPackagingEnabled: boolean
+  giftPackagingPrice: string
 }
 
 const defaultSettings: SettingsForm = {
@@ -33,6 +35,8 @@ const defaultSettings: SettingsForm = {
   bankAccountName: DEFAULT_SHIPPING_SETTINGS.bankAccountName,
   bankAccountNumber: DEFAULT_SHIPPING_SETTINGS.bankAccountNumber,
   bankTransferEnabled: DEFAULT_SHIPPING_SETTINGS.bankTransferEnabled,
+  giftPackagingEnabled: DEFAULT_SHIPPING_SETTINGS.giftPackagingEnabled,
+  giftPackagingPrice: String(DEFAULT_SHIPPING_SETTINGS.giftPackagingPrice),
 }
 
 export function AdminSettingsPage() {
@@ -100,6 +104,8 @@ export function AdminSettingsPage() {
           bankAccountName: result.bankAccountName,
           bankAccountNumber: result.bankAccountNumber,
           bankTransferEnabled: result.bankTransferEnabled,
+          giftPackagingEnabled: result.giftPackagingEnabled,
+          giftPackagingPrice: String(result.giftPackagingPrice),
         })
       }),
       loadResource<DiscountCode[]>('/api/admin/discounts', 'Unable to load discount codes.', setDiscountCodes),
@@ -121,6 +127,7 @@ export function AdminSettingsPage() {
           ...settings,
           deliveryCharge: Number(settings.deliveryCharge),
           freeShippingThreshold: Number(settings.freeShippingThreshold),
+          giftPackagingPrice: Number(settings.giftPackagingPrice),
         }),
       })
       const result = await response.json() as ShippingSettings | { error?: string }
@@ -134,8 +141,10 @@ export function AdminSettingsPage() {
         bankAccountName: saved.bankAccountName,
         bankAccountNumber: saved.bankAccountNumber,
         bankTransferEnabled: saved.bankTransferEnabled,
+        giftPackagingEnabled: saved.giftPackagingEnabled,
+        giftPackagingPrice: String(saved.giftPackagingPrice),
       })
-      setMessage('Payment and shipping settings saved.')
+      setMessage('Store settings saved.')
     } catch (error) {
       setMessage(error instanceof Error ? error.message : 'Unable to save settings.')
     } finally {
@@ -307,6 +316,15 @@ export function AdminSettingsPage() {
                 <label className="flex items-center gap-3 text-sm text-foreground sm:col-span-2">
                   <input type="checkbox" checked={settings.freeShippingEnabled} onChange={(event) => setSettings((current) => ({ ...current, freeShippingEnabled: event.target.checked }))} className="h-4 w-4 accent-primary" />
                   Enable free shipping above the minimum order
+                </label>
+              </div>
+              <div className="grid gap-4 border-t border-border/70 pt-5 sm:grid-cols-2">
+                <label className="flex items-center gap-3 text-sm text-foreground sm:col-span-2">
+                  <input type="checkbox" checked={settings.giftPackagingEnabled} onChange={(event) => setSettings((current) => ({ ...current, giftPackagingEnabled: event.target.checked }))} className="h-4 w-4 accent-primary" />
+                  Enable gift packaging at checkout
+                </label>
+                <label className="grid gap-2 text-sm text-foreground">Gift packaging price (PKR)
+                  <input required type="number" min="0" step="0.01" disabled={!settings.giftPackagingEnabled} value={settings.giftPackagingPrice} onChange={(event) => setSettings((current) => ({ ...current, giftPackagingPrice: event.target.value }))} className="rounded-xl border border-border bg-card px-3 py-2 outline-none disabled:opacity-50" />
                 </label>
               </div>
               <button type="submit" disabled={isSavingSettings} className="rounded-full bg-primary px-5 py-2.5 text-sm text-primary-foreground disabled:opacity-60">

@@ -18,7 +18,7 @@ export async function getShippingSettings(): Promise<ShippingSettings> {
   }
 
   const response = await fetch(
-    `${supabaseUrl}/rest/v1/store_settings?select=delivery_charge,free_shipping_enabled,free_shipping_threshold,bank_name,bank_account_name,bank_account_number,bank_transfer_enabled&id=eq.true&limit=1`,
+    `${supabaseUrl}/rest/v1/store_settings?select=delivery_charge,free_shipping_enabled,free_shipping_threshold,bank_name,bank_account_name,bank_account_number,bank_transfer_enabled,gift_packaging_enabled,gift_packaging_price&id=eq.true&limit=1`,
     {
       headers: {
         apikey: serviceRoleKey!,
@@ -42,6 +42,8 @@ export async function getShippingSettings(): Promise<ShippingSettings> {
     bank_account_name: string
     bank_account_number: string
     bank_transfer_enabled: boolean
+    gift_packaging_enabled: boolean
+    gift_packaging_price: number | string
   }>
 
   if (!row) {
@@ -50,12 +52,16 @@ export async function getShippingSettings(): Promise<ShippingSettings> {
 
   const deliveryCharge = Number(row.delivery_charge)
   const freeShippingThreshold = Number(row.free_shipping_threshold)
+  const giftPackagingPrice = Number(row.gift_packaging_price)
   if (
     !Number.isFinite(deliveryCharge) ||
     deliveryCharge < 0 ||
     typeof row.free_shipping_enabled !== 'boolean' ||
     !Number.isFinite(freeShippingThreshold) ||
-    freeShippingThreshold < 0
+    freeShippingThreshold < 0 ||
+    typeof row.gift_packaging_enabled !== 'boolean' ||
+    !Number.isFinite(giftPackagingPrice) ||
+    giftPackagingPrice < 0
   ) {
     throw new Error('Shipping settings in the store database are invalid.')
   }
@@ -68,6 +74,8 @@ export async function getShippingSettings(): Promise<ShippingSettings> {
     bankAccountName: row.bank_account_name,
     bankAccountNumber: row.bank_account_number,
     bankTransferEnabled: row.bank_transfer_enabled,
+    giftPackagingEnabled: row.gift_packaging_enabled,
+    giftPackagingPrice,
   }
 }
 

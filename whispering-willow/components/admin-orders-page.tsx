@@ -12,6 +12,7 @@ type AdminOrder = {
   phone: string
   address: string
   payment_method: string
+  gift_packaging?: boolean
   transaction_reference?: string
   proof_url?: string
   notes?: string
@@ -151,13 +152,14 @@ export function AdminOrdersPage() {
                     <h3 className="mt-2 font-serif text-2xl text-foreground">{order.customer_name}</h3>
                     <p className="mt-1 text-sm text-muted-foreground">{order.email} · {order.phone}</p>
                     <p className="mt-3 text-sm text-foreground">{order.address}</p>
+                    {order.gift_packaging ? <p className="mt-3 inline-flex rounded-full bg-primary/10 px-3 py-1 text-xs font-medium text-primary">Gift packaging — no receipt in package</p> : null}
                     <p className="mt-2 text-xs text-muted-foreground">Placed {new Date(order.created_at).toLocaleString()}</p>
                     {order.order_items?.length ? <div className="mt-4 space-y-1 border-t border-border/60 pt-3">{order.order_items.map((item) => <p key={item.id} className="text-sm text-muted-foreground">{item.quantity} × {item.name}{item.selected_size ? ` (Size ${item.selected_size})` : ''} <span className="text-foreground">(PKR {Number(item.total).toLocaleString('en-PK')})</span></p>)}</div> : null}
                     {order.notes ? <p className="mt-3 text-sm text-muted-foreground">Customer note: {order.notes}</p> : null}
                   </div>
                   <div className="flex min-w-56 flex-col items-start gap-3 lg:items-end">
                     <div className="text-left lg:text-right"><p className="font-serif text-2xl text-foreground">PKR {Number(order.total).toLocaleString('en-PK')}</p><p className="text-xs uppercase tracking-wide text-muted-foreground">{order.payment_method.replace('_', ' ')}</p></div>
-                    <button
+                    {!order.gift_packaging ? <button
                       type="button"
                       onClick={() => void downloadOrderReceipt({
                         order_number: order.order_number || String(order.id),
@@ -179,7 +181,7 @@ export function AdminOrdersPage() {
                       className="rounded-full border border-border px-4 py-2 text-xs text-foreground transition-colors hover:border-primary"
                     >
                       Download receipt
-                    </button>
+                    </button> : null}
                     {order.transaction_reference ? <p className="text-sm text-muted-foreground">Reference: {order.transaction_reference}</p> : null}
                     {order.proof_url ? <a href={order.proof_url} target="_blank" rel="noreferrer" className="text-sm text-primary hover:text-foreground">View transfer proof</a> : null}
                     <select value={order.status} onChange={(event) => void updateOrder(order, event.target.value)} className="w-full rounded-xl border border-border bg-card px-3 py-2 text-sm lg:w-auto"><option value="pending">Pending</option><option value="confirmed">Approved</option><option value="processing">Processing</option><option value="shipped">Shipped</option><option value="completed">Completed</option><option value="cancelled">Declined</option></select>

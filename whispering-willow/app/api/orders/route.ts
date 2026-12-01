@@ -16,6 +16,7 @@ type OrderRequest = {
   transactionReference?: string
   proofUrl?: string
   notes?: string
+  giftPackaging?: boolean
   items?: Array<{ name?: string; quantity?: number; selectedSize?: string }>
 }
 
@@ -78,6 +79,12 @@ export async function POST(request: Request) {
     if (paymentMethod === 'bank_transfer' && (!body.transactionReference?.trim() || !body.proofUrl?.trim())) {
       return NextResponse.json({ error: 'Bank transfer reference and proof are required.' }, { status: 400 })
     }
+    if (body.giftPackaging !== undefined && typeof body.giftPackaging !== 'boolean') {
+      return NextResponse.json({ error: 'Choose a valid gift packaging option.' }, { status: 400 })
+    }
+    if (body.giftPackaging && !shippingSettings.giftPackagingEnabled) {
+      return NextResponse.json({ error: 'Gift packaging is currently unavailable.' }, { status: 400 })
+    }
 
     const products = await getProducts()
     const orderItems = items.map((item) => {
@@ -106,9 +113,10 @@ export async function POST(request: Request) {
       discount = discountRow.discount_type === 'percentage' ? subtotal * Number(discountRow.value) / 100 : Number(discountRow.value)
       discount = Math.min(subtotal, Math.max(0, discount))
     }
-    const total = calculateOrderTotal(subtotal, discount, deliveryCharge)
+    const giftPackagingCharge = body.giftPackaging ? shippingSettings.giftPackagingPrice : 0
+    const total = calculateOrderTotal(subtotal, discount, deliveryCharge + giftPackagingCharge)
     const headers = { apikey: serviceRoleKey!, Authorization: `Bearer ${serviceRoleKey}`, 'Content-Type': 'application/json' }
-    const orderPayload = { user_id: user.id, customer_name: customerName, email, phone, address, payment_method: paymentMethod, transaction_reference: body.transactionReference?.trim() || null, proof_url: body.proofUrl?.trim() || null, notes: body.notes?.trim() || null, subtotal, discount, discount_code: discountCode || null, delivery_charge: deliveryCharge, total, status: 'pending' }
+    const orderPayload = { user_id: user.id, customer_name: customerName, email, phone, address, payment_method: paymentMethod, transaction_reference: body.transactionReference?.trim() || null, proof_url: body.proofUrl?.trim() || null, notes: body.notes?.trim() || null, gift_packaging: body.giftPackaging === true, subtotal, discount, discount_code: discountCode || null, delivery_charge: deliveryCharge, total, status: 'pending' }
     const orderResponse = await fetch(`${supabaseUrl}/rest/v1/rpc/create_order_with_inventory`, {
       method: 'POST',
       headers,

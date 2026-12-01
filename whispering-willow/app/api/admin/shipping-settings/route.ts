@@ -52,6 +52,8 @@ export async function PATCH(request: Request) {
     bankAccountName?: string
     bankAccountNumber?: string
     bankTransferEnabled?: boolean
+    giftPackagingEnabled?: boolean
+    giftPackagingPrice?: number
   }
   try {
     body = await request.json()
@@ -73,10 +75,14 @@ export async function PATCH(request: Request) {
     body.bankAccountName.length > 120 ||
     typeof body.bankAccountNumber !== 'string' ||
     body.bankAccountNumber.length > 80 ||
-    typeof body.bankTransferEnabled !== 'boolean'
+    typeof body.bankTransferEnabled !== 'boolean' ||
+    typeof body.giftPackagingEnabled !== 'boolean' ||
+    typeof body.giftPackagingPrice !== 'number' ||
+    !Number.isFinite(body.giftPackagingPrice) ||
+    body.giftPackagingPrice < 0
   ) {
     return NextResponse.json(
-      { error: 'Enter valid bank details, shipping charges, and a free-shipping threshold.' },
+      { error: 'Enter valid bank details, shipping charges, gift packaging price, and a free-shipping threshold.' },
       { status: 400 },
     )
   }
@@ -107,6 +113,8 @@ export async function PATCH(request: Request) {
           bank_account_name: body.bankAccountName.trim(),
           bank_account_number: body.bankAccountNumber.trim(),
           bank_transfer_enabled: body.bankTransferEnabled,
+          gift_packaging_enabled: body.giftPackagingEnabled,
+          gift_packaging_price: body.giftPackagingPrice,
           updated_at: new Date().toISOString(),
         }),
       },
@@ -135,6 +143,8 @@ export async function PATCH(request: Request) {
       bankAccountName: body.bankAccountName.trim(),
       bankAccountNumber: body.bankAccountNumber.trim(),
       bankTransferEnabled: body.bankTransferEnabled,
+      giftPackagingEnabled: body.giftPackagingEnabled,
+      giftPackagingPrice: body.giftPackagingPrice,
     })
   } catch (error) {
     const message =
