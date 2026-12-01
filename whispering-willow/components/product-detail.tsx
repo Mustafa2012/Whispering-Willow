@@ -3,10 +3,15 @@
 import { Minus, Plus, ShoppingBag } from 'lucide-react'
 import { useState } from 'react'
 import Link from 'next/link'
-import { DEFAULT_INVENTORY_KEY, formatPrice, isProductOutOfStock, type Product } from '@/lib/products'
+import { DEFAULT_INVENTORY_KEY, formatPrice, isProductOutOfStock, slugifyProductName, type Product } from '@/lib/products'
 import { useCart } from '@/components/cart-provider'
 
-export function ProductDetail({ product }: { product: Product }) {
+type ProductDetailProps = {
+  product: Product
+  bestSellerProducts: Product[]
+}
+
+export function ProductDetail({ product, bestSellerProducts }: ProductDetailProps) {
   const { addItem } = useCart()
   const [selectedSize, setSelectedSize] = useState('')
   const [quantity, setQuantity] = useState(1)
@@ -79,6 +84,25 @@ export function ProductDetail({ product }: { product: Product }) {
               {availability}
             </p>
             <p className="mt-8 border-b border-border pb-8 text-base leading-relaxed text-muted-foreground">{product.description}</p>
+
+            {bestSellerProducts.length > 0 ? (
+              <section aria-labelledby="best-sellers-heading" className="mt-8 border-y border-border/70 py-5">
+                <h2 id="best-sellers-heading" className="font-serif text-2xl text-foreground">Best sellers</h2>
+                <div className="mt-3 grid gap-2 sm:grid-cols-2">
+                  {bestSellerProducts.map((bestSeller) => (
+                    <Link
+                      key={bestSeller.id ?? bestSeller.name}
+                      href={`/products/${slugifyProductName(bestSeller.name)}`}
+                      className="rounded-xl border border-border/70 bg-card px-3 py-2 transition-colors hover:border-primary"
+                    >
+                      <span className="text-[10px] uppercase tracking-wide text-primary">Best seller</span>
+                      <span className="mt-1 block font-serif text-base leading-tight text-foreground">{bestSeller.name}</span>
+                      <span className="mt-1 block text-xs text-muted-foreground">{formatPrice(bestSeller.price)}</span>
+                    </Link>
+                  ))}
+                </div>
+              </section>
+            ) : null}
 
             {sizes.length ? (
               <fieldset className="mt-8">

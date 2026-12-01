@@ -18,13 +18,17 @@ export async function generateMetadata({ params }: ProductPageProps): Promise<Me
 
 export default async function ProductPage({ params }: ProductPageProps) {
   const { slug } = await params
-  const product = (await getProducts()).find((item) => slugifyProductName(item.name) === slug)
+  const products = await getProducts()
+  const product = products.find((item) => slugifyProductName(item.name) === slug)
   if (!product || product.isActive === false) notFound()
 
   return (
     <>
       <SiteHeader />
-      <ProductDetail product={product} />
+      <ProductDetail
+        product={product}
+        bestSellerProducts={products.filter((item) => item.isActive !== false && item.isBestSeller)}
+      />
       <SiteFooter />
     </>
   )

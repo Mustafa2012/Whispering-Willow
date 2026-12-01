@@ -32,6 +32,7 @@ export default function CartPage() {
                 <div className="min-w-0 flex-1">
                   <p className="text-xs uppercase tracking-[0.16em] text-primary">{item.category}</p>
                   <h2 className="mt-1 font-serif text-2xl text-foreground">{item.name}</h2>
+                  {item.isBestSeller ? <span className="mt-2 inline-flex rounded-full bg-primary px-3 py-1 text-[10px] font-medium uppercase tracking-wide text-primary-foreground">Best seller</span> : null}
                   {item.selectedSize ? <p className="mt-1 text-sm text-muted-foreground">Size {item.selectedSize}</p> : null}
                   <p className="mt-1 text-sm text-muted-foreground">{formatPrice(item.price)} each</p>
                   <div className="mt-3 flex items-center gap-2">

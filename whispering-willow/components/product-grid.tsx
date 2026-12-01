@@ -125,7 +125,7 @@ export function ProductGrid({ products }: ProductGridProps) {
                         <div className="flex items-center gap-2 sm:gap-4">
                           <span className="hidden text-sm text-muted-foreground sm:inline">{categoryProducts.length} pieces</span>
                           {category === 'All' ? (
-                            <Link href={`/?category=${encodeURIComponent(item)}#shop`} className="inline-flex items-center gap-1.5 rounded-full bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground transition-colors hover:bg-primary/85 sm:px-4 sm:text-sm">
+                            <Link href={`/?category=${encodeURIComponent(item)}#shop-category-${slugifyProductName(item)}`} onClick={() => setCategory(item)} className="inline-flex items-center gap-1.5 rounded-full bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground transition-colors hover:bg-primary/85 sm:px-4 sm:text-sm">
                               View all
                               <ArrowRight className="h-4 w-4" aria-hidden="true" />
                             </Link>
@@ -144,7 +144,8 @@ export function ProductGrid({ products }: ProductGridProps) {
                                 alt={p.name}
                                 className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
                               />
-                              {isProductOutOfStock(p) ? <span className="absolute right-3 top-3 rounded-full bg-emerald-700 px-3 py-1 text-[10px] font-medium uppercase tracking-wide text-white">Out of stock</span> : null}
+                              {p.isBestSeller ? <span className="absolute left-3 top-3 rounded-full bg-primary px-3 py-1 text-[10px] font-medium uppercase tracking-wide text-primary-foreground">Best seller</span> : null}
+                              {isProductOutOfStock(p) ? <span className="absolute right-3 top-3 rounded-full bg-primary px-3 py-1 text-[10px] font-medium uppercase tracking-wide text-primary-foreground">Out of stock</span> : null}
                             </Link>
                             <div className="flex flex-1 flex-col p-3 sm:p-4">
                               <span className="truncate text-[10px] uppercase tracking-[0.16em] text-primary sm:text-xs">
