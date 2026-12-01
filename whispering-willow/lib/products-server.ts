@@ -24,11 +24,13 @@ export async function getProducts(): Promise<Product[]> {
   let hasSizesColumn = true
   let hasImagesColumn = true
   let hasBestSellerColumn = true
+  let hasInventoryColumn = true
   const fetchProducts = () => {
     const columns = ['id', 'name', 'category', 'price', 'description', 'image', 'is_active', 'created_at']
     if (hasImagesColumn) columns.push('images')
     if (hasSizesColumn) columns.push('sizes')
     if (hasBestSellerColumn) columns.push('is_best_seller')
+    if (hasInventoryColumn) columns.push('inventory')
     return fetch(`${supabaseUrl}/rest/v1/products?select=${columns.join(',')}&order=created_at.desc`, {
       headers,
       cache: 'no-store',
@@ -41,7 +43,8 @@ export async function getProducts(): Promise<Product[]> {
     const missingSizes: boolean = hasSizesColumn && /\bsizes\b/i.test(errorBody)
     const missingImages: boolean = hasImagesColumn && /\bimages\b/i.test(errorBody)
     const missingBestSeller: boolean = hasBestSellerColumn && /\bis_best_seller\b/i.test(errorBody)
-    if (!missingSizes && !missingImages && !missingBestSeller) {
+    const missingInventory: boolean = hasInventoryColumn && /\binventory\b/i.test(errorBody)
+    if (!missingSizes && !missingImages && !missingBestSeller && !missingInventory) {
       if (/does not exist|relation .*products|not found/i.test(errorBody)) {
         return defaultProducts
       }
@@ -50,6 +53,7 @@ export async function getProducts(): Promise<Product[]> {
     hasSizesColumn = hasSizesColumn && !missingSizes
     hasImagesColumn = hasImagesColumn && !missingImages
     hasBestSellerColumn = hasBestSellerColumn && !missingBestSeller
+    hasInventoryColumn = hasInventoryColumn && !missingInventory
     response = await fetchProducts()
   }
 
@@ -86,6 +90,7 @@ export async function getProducts(): Promise<Product[]> {
     ...(hasImagesColumn ? { images: images?.length ? images : [image] } : {}),
     ...(hasSizesColumn ? { sizes: sizes ?? [] } : {}),
     ...(hasBestSellerColumn ? { is_best_seller: false } : {}),
+    ...(hasInventoryColumn ? { inventory: {} } : {}),
   }))
 
   const seedResponse = await fetch(`${supabaseUrl}/rest/v1/products`, {

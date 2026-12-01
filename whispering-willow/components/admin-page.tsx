@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { X } from 'lucide-react'
-import { PRODUCT_CATEGORIES, type Product } from '@/lib/products'
+import { DEFAULT_INVENTORY_KEY, PRODUCT_CATEGORIES, type Product } from '@/lib/products'
 import { adminPasswordSessionKey, hasAdminAccess } from '@/lib/admin-browser'
 
 const emptyForm = {
@@ -19,6 +19,8 @@ export function AdminPage() {
   const [products, setProducts] = useState<Product[]>([])
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null)
   const [imageUrls, setImageUrls] = useState<string[]>([])
+  const [inventoryCounts, setInventoryCounts] = useState<Record<string, string>>({})
+  const [inventoryEdited, setInventoryEdited] = useState(false)
   const [isBestSeller, setIsBestSeller] = useState(false)
   const [form, setForm] = useState<ProductForm>(emptyForm)
   const [password, setPassword] = useState('')
@@ -30,6 +32,10 @@ export function AdminPage() {
     ...PRODUCT_CATEGORIES,
     ...(selectedProduct ? [selectedProduct.category] : []),
   ]))
+  const enteredSizes = Array.from(new Set(form.sizes.split(',').map((size) => size.trim()).filter(Boolean)))
+  const inventoryKeys = form.category.toLowerCase() === 'rings' && !enteredSizes.length
+    ? ['6', '7', '8']
+    : enteredSizes.length ? enteredSizes : [DEFAULT_INVENTORY_KEY]
 
   useEffect(() => {
     const sessionPassword = sessionStorage.getItem(adminPasswordSessionKey)
@@ -116,6 +122,8 @@ export function AdminPage() {
       sizes: product.sizes?.join(', ') || '',
     })
     setImageUrls(product.images?.length ? product.images : [product.image || '/placeholder.svg'])
+    setInventoryCounts(Object.fromEntries(Object.entries(product.inventory || {}).map(([size, quantity]) => [size, String(quantity)])))
+    setInventoryEdited(false)
     setIsBestSeller(product.isBestSeller === true)
     setMessage('')
   }
@@ -124,6 +132,8 @@ export function AdminPage() {
     setSelectedProduct(null)
     setForm(emptyForm)
     setImageUrls([])
+    setInventoryCounts({})
+    setInventoryEdited(false)
     setIsBestSeller(false)
     setMessage('')
   }
@@ -141,8 +151,17 @@ export function AdminPage() {
       description: form.description.trim(),
       image: imageUrls[0] || '/placeholder.svg',
       images: imageUrls,
+      ...(!selectedProduct || inventoryEdited ? {
+        inventory: Object.fromEntries(inventoryKeys.map((key) => [key, Number(inventoryCounts[key] ?? 0)])),
+      } : {}),
       isBestSeller,
       sizes: Array.from(new Set(form.sizes.split(',').map((size) => size.trim()).filter(Boolean))),
+    }
+
+    if (product.inventory && Object.values(product.inventory).some((quantity) => !Number.isInteger(quantity) || quantity < 0)) {
+      setMessage('Inventory quantities must be whole numbers of zero or more.')
+      setIsSaving(false)
+      return
     }
 
     if (!product.name || !product.category || !product.description) {
@@ -168,15 +187,18 @@ export function AdminPage() {
     }
 
     if (selectedProduct) {
-      const updatedProduct = { ...selectedProduct, ...product }
+      const updatedProduct = { ...selectedProduct, ...product, inventory: product.inventory ?? selectedProduct.inventory }
       setProducts((current) => current.map((item) => item.id === selectedProduct.id ? updatedProduct : item))
       setSelectedProduct(updatedProduct)
+      setInventoryEdited(false)
       setMessage('Product updated.')
     } else {
       const refreshedProducts = await fetch('/api/products').then((result) => result.json() as Promise<Product[]>)
       setProducts(refreshedProducts)
       setForm(emptyForm)
       setImageUrls([])
+      setInventoryCounts({})
+      setInventoryEdited(false)
       setIsBestSeller(false)
       setMessage('Product added.')
     }
@@ -312,6 +334,20 @@ export function AdminPage() {
               </label>
               <input name="price" value={form.price} onChange={handleFormChange} placeholder="Price" className="w-full rounded-xl border border-border bg-card px-3 py-2 text-sm text-foreground outline-none placeholder:text-muted-foreground" />
               <input name="sizes" value={form.sizes} onChange={handleFormChange} placeholder="Sizes (comma-separated, optional)" className="w-full rounded-xl border border-border bg-card px-3 py-2 text-sm text-foreground outline-none placeholder:text-muted-foreground" />
+              <fieldset className="rounded-xl border border-border bg-card p-3">
+                <legend className="px-1 text-sm font-medium text-foreground">Inventory quantity</legend>
+                <div className="grid gap-2 sm:grid-cols-2">
+                  {inventoryKeys.map((key) => (
+                    <label key={key} className="flex items-center justify-between gap-3 text-sm text-muted-foreground">
+                      <span>{key === DEFAULT_INVENTORY_KEY ? 'Product' : `Size ${key}`}</span>
+                      <input type="number" min="0" step="1" value={inventoryCounts[key] ?? '0'} onChange={(event) => {
+                        setInventoryCounts((current) => ({ ...current, [key]: event.target.value }))
+                        setInventoryEdited(true)
+                      }} aria-label={`Inventory for ${key === DEFAULT_INVENTORY_KEY ? 'product' : `size ${key}`}`} className="w-24 rounded-xl border border-border bg-background px-3 py-2 text-right text-foreground outline-none" />
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
               <label className="flex items-center gap-3 rounded-xl border border-border bg-card px-3 py-3 text-sm text-foreground">
                 <input type="checkbox" checked={isBestSeller} onChange={(event) => setIsBestSeller(event.target.checked)} className="h-4 w-4 accent-primary" />
                 Mark as a best seller

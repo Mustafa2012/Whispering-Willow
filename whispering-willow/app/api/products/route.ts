@@ -7,7 +7,7 @@ import {
   isProductDatabaseConfigured,
   updateProduct,
 } from '@/lib/products-server'
-import type { Product } from '@/lib/products'
+import { DEFAULT_INVENTORY_KEY, type Product } from '@/lib/products'
 
 function normalizeSizes(value: unknown) {
   if (!Array.isArray(value)) return []
@@ -25,6 +25,19 @@ function normalizeImages(value: unknown, fallback: string) {
   if (!Array.isArray(value)) return [fallback]
   const images = value.filter((image): image is string => typeof image === 'string').map((image) => image.trim()).filter(Boolean)
   return images.length ? images : [fallback]
+}
+
+function normalizeInventory(value: unknown, sizes: string[]): Record<string, number> | null {
+  const keys = sizes.length ? sizes : [DEFAULT_INVENTORY_KEY]
+  if (value !== undefined && (!value || typeof value !== 'object' || Array.isArray(value))) return null
+  const submitted = value as Record<string, unknown> | undefined
+  const inventory: Record<string, number> = {}
+  for (const key of keys) {
+    const quantity = submitted && Object.prototype.hasOwnProperty.call(submitted, key) ? submitted[key] : 0
+    if (typeof quantity !== 'number' || !Number.isInteger(quantity) || quantity < 0 || quantity > 2147483647) return null
+    inventory[key] = quantity
+  }
+  return inventory
 }
 
 export async function GET() {
@@ -53,10 +66,11 @@ export async function POST(request: Request) {
     const requestedSizes = normalizeSizes(product.sizes)
     const sizes = category?.toLowerCase() === 'rings' && requestedSizes.length === 0 ? ['6', '7', '8'] : requestedSizes
     const images = normalizeImages(product.images, product.image?.trim() || '/placeholder.svg')
+    const inventory = normalizeInventory(product.inventory, sizes)
 
-    if (!name || !category || !description || !validSizes(sizes)) {
+    if (!name || !category || !description || !validSizes(sizes) || !inventory) {
       return NextResponse.json(
-        { error: 'Enter a name, category, description, and up to 20 valid size options.' },
+        { error: 'Enter a name, category, description, valid inventory quantities, and up to 20 valid size options.' },
         { status: 400 },
       )
     }
@@ -69,6 +83,7 @@ export async function POST(request: Request) {
       image: images[0],
       images,
       sizes,
+      inventory,
       isBestSeller: product.isBestSeller === true,
     })
 
@@ -119,10 +134,11 @@ export async function PUT(request: Request) {
     const requestedSizes = normalizeSizes(product.sizes)
     const sizes = category?.toLowerCase() === 'rings' && requestedSizes.length === 0 ? ['6', '7', '8'] : requestedSizes
     const images = normalizeImages(product.images, product.image?.trim() || '/placeholder.svg')
+    const inventory = product.inventory === undefined ? undefined : normalizeInventory(product.inventory, sizes)
 
-    if (typeof id !== 'number' || !Number.isInteger(id) || !name || !category || !description || !validSizes(sizes)) {
+    if (typeof id !== 'number' || !Number.isInteger(id) || !name || !category || !description || !validSizes(sizes) || (product.inventory !== undefined && !inventory)) {
       return NextResponse.json(
-        { error: 'Product ID, name, category, description, and up to 20 valid size options are required.' },
+        { error: 'Product ID, name, category, description, valid inventory quantities, and up to 20 valid size options are required.' },
         { status: 400 },
       )
     }
@@ -135,6 +151,7 @@ export async function PUT(request: Request) {
       image: images[0],
       images,
       sizes,
+      ...(inventory ? { inventory } : {}),
       isBestSeller: product.isBestSeller === true,
     })
 

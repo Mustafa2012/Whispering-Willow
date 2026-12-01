@@ -3,7 +3,8 @@
 import { ArrowRight, ShoppingBag, SlidersHorizontal } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
-import { formatPrice, PRODUCT_CATEGORIES, slugifyProductName, type Product } from '@/lib/products'
+import { useSearchParams } from 'next/navigation'
+import { formatPrice, isProductOutOfStock, PRODUCT_CATEGORIES, slugifyProductName, type Product } from '@/lib/products'
 import { useCart } from '@/components/cart-provider'
 
 type ProductGridProps = {
@@ -12,6 +13,7 @@ type ProductGridProps = {
 
 export function ProductGrid({ products }: ProductGridProps) {
   const { addItem } = useCart()
+  const searchParams = useSearchParams()
   const [category, setCategory] = useState('All')
   const [sort, setSort] = useState('newest')
   const [filtersOpen, setFiltersOpen] = useState(false)
@@ -23,11 +25,11 @@ export function ProductGrid({ products }: ProductGridProps) {
       .filter((item) => !PRODUCT_CATEGORIES.some((category) => category === item))
       .sort((left, right) => left.localeCompare(right)),
   ]
+  const bestSellerProducts = products.filter((product) => product.isActive !== false && product.isBestSeller)
 
   useEffect(() => {
-    const requestedCategory = new URLSearchParams(window.location.search).get('category')
-    if (requestedCategory) setCategory(requestedCategory)
-  }, [])
+    setCategory(searchParams.get('category') || 'All')
+  }, [searchParams])
 
   const filteredProducts = useMemo(() => {
     const filtered = products.filter((product) => {
@@ -67,6 +69,35 @@ export function ProductGrid({ products }: ProductGridProps) {
             Jewelry that whispers stories
           </h2>
         </div>
+
+        {category === 'All' && bestSellerProducts.length > 0 ? (
+          <section aria-labelledby="best-sellers-heading" className="mb-10">
+            <div className="mb-5 flex items-center justify-between border-b border-border/70 pb-3">
+              <h3 id="best-sellers-heading" className="font-serif text-3xl text-foreground">Best Sellers</h3>
+              <span className="text-sm text-muted-foreground">{bestSellerProducts.length} pieces</span>
+            </div>
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 xl:grid-cols-4 xl:gap-5">
+              {bestSellerProducts.map((product) => (
+                <Link
+                  key={product.id ?? product.name}
+                  href={`/products/${slugifyProductName(product.name)}`}
+                  className="group relative overflow-hidden rounded-xl border border-border/70 bg-card shadow-sm"
+                  aria-label={`View best seller ${product.name}`}
+                >
+                  <div className="relative aspect-[4/3] overflow-hidden">
+                    <img src={product.image || '/placeholder.svg'} alt={product.name} className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-105" />
+                    <span className="absolute left-3 top-3 rounded-full bg-primary px-3 py-1 text-[10px] font-medium uppercase tracking-wide text-primary-foreground">Best seller</span>
+                  </div>
+                  <div className="p-3 sm:p-4">
+                    <span className="text-[10px] uppercase tracking-[0.16em] text-primary sm:text-xs">{product.category}</span>
+                    <h4 className="mt-1.5 line-clamp-2 font-serif text-base leading-tight text-foreground sm:text-lg">{product.name}</h4>
+                    <p className="mt-2 font-serif text-sm text-foreground sm:text-base">{formatPrice(product.price)}</p>
+                  </div>
+                </Link>
+              ))}
+            </div>
+          </section>
+        ) : null}
 
         <div className="mb-6 flex flex-wrap items-center justify-between gap-3 border-y border-border/70 py-3">
           <div className="flex min-w-0 items-center gap-4">
@@ -145,6 +176,7 @@ export function ProductGrid({ products }: ProductGridProps) {
                                 className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
                               />
                               {p.isBestSeller ? <span className="absolute left-3 top-3 rounded-full bg-primary px-3 py-1 text-[10px] font-medium uppercase tracking-wide text-primary-foreground">Best seller</span> : null}
+                              {isProductOutOfStock(p) ? <span className="absolute right-3 top-3 rounded-full bg-foreground/90 px-3 py-1 text-[10px] font-medium uppercase tracking-wide text-background">Out of stock</span> : null}
                             </Link>
                             <div className="flex flex-1 flex-col p-3 sm:p-4">
                               <span className="truncate text-[10px] uppercase tracking-[0.16em] text-primary sm:text-xs">
@@ -158,7 +190,9 @@ export function ProductGrid({ products }: ProductGridProps) {
                               </p>
                               <div className="mt-3 flex flex-col items-start justify-between gap-1.5 sm:flex-row sm:items-center sm:gap-2">
                                 <span className="font-serif text-sm text-foreground sm:text-base">{formatPrice(p.price)}</span>
-                                {p.sizes?.length ? (
+                                {isProductOutOfStock(p) ? (
+                                  <span className="w-full rounded-full bg-muted px-2 py-1.5 text-center text-[10px] tracking-wide text-muted-foreground sm:w-auto sm:px-3 sm:text-xs">Out of stock</span>
+                                ) : p.sizes?.length ? (
                                   <Link href={`/products/${slugifyProductName(p.name)}`} className="w-full rounded-full bg-primary px-2 py-1.5 text-center text-[10px] tracking-wide text-primary-foreground transition-opacity hover:opacity-90 sm:w-auto sm:px-3 sm:text-xs">Choose size</Link>
                                 ) : (
                                   <button type="button" onClick={() => handleAddToCart(p)} className={`relative w-full overflow-hidden rounded-full px-2 py-1.5 text-[10px] tracking-wide transition-colors sm:w-auto sm:px-3 sm:py-1.5 sm:text-xs ${addedProductName === p.name ? 'bg-card text-card-foreground' : 'bg-primary text-primary-foreground hover:opacity-90'}`}>

@@ -8,8 +8,17 @@ export type Product = {
   image: string
   images?: string[]
   sizes?: string[]
+  inventory?: Record<string, number>
   isBestSeller?: boolean
   isActive?: boolean
+}
+
+export const DEFAULT_INVENTORY_KEY = '__default__'
+
+export function isProductOutOfStock(product: Product) {
+  if (!product.inventory) return false
+  const stockKeys = product.sizes?.length ? product.sizes : [DEFAULT_INVENTORY_KEY]
+  return stockKeys.every((key) => (product.inventory?.[key] ?? 0) <= 0)
 }
 
 export const PRODUCT_CATEGORIES = ['Bangles', 'Bracelets', 'Earrings', 'Necklaces', 'Rings'] as const

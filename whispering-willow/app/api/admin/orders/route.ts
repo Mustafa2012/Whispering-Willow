@@ -20,7 +20,18 @@ export async function PATCH(request: Request) {
   const { id, status, notes } = await request.json() as { id?: number; status?: string; notes?: string }
   const allowedStatuses = ['pending', 'confirmed', 'processing', 'shipped', 'completed', 'cancelled']
   if (!Number.isInteger(id) || !status || !allowedStatuses.includes(status)) return NextResponse.json({ error: 'Invalid order update.' }, { status: 400 })
-  const response = await fetch(`${supabaseUrl}/rest/v1/orders?id=eq.${id}`, { method: 'PATCH', headers: { apikey: serviceRoleKey, Authorization: `Bearer ${serviceRoleKey}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ status, admin_notes: notes?.trim() || null }) })
-  if (!response.ok) return NextResponse.json({ error: 'Unable to update order.' }, { status: 500 })
+  const response = await fetch(`${supabaseUrl}/rest/v1/rpc/update_order_status_with_inventory`, {
+    method: 'POST',
+    headers: { apikey: serviceRoleKey, Authorization: `Bearer ${serviceRoleKey}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ target_order_id: id, target_status: status, target_admin_notes: notes?.trim() || null }),
+  })
+  if (!response.ok) {
+    if (response.status === 404) return NextResponse.json({ error: 'Inventory order processing is not set up. Run supabase/migrations/012_inventory.sql.' }, { status: 503 })
+    const rpcError = await response.json() as { code?: string; message?: string }
+    if (rpcError.code === 'P0001' && rpcError.message?.startsWith('OUT_OF_STOCK:')) {
+      return NextResponse.json({ error: 'This cancelled order cannot be reopened because there is not enough stock.' }, { status: 409 })
+    }
+    return NextResponse.json({ error: 'Unable to update order.' }, { status: 500 })
+  }
   return NextResponse.json({ success: true })
 }

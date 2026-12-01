@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { DEFAULT_INVENTORY_KEY } from '@/lib/products'
 import { getProducts, isProductDatabaseConfigured } from '@/lib/products-server'
 import { getCustomerSession } from '@/lib/customer-auth'
 import { calculateOrderTotal, ORDER_DISCOUNT } from '@/lib/order-pricing'
@@ -87,6 +88,10 @@ export async function POST(request: Request) {
       if ((sizes.length && (!item.selectedSize || !sizes.includes(item.selectedSize))) || (!sizes.length && item.selectedSize)) {
         throw new Error(`Choose a valid size for ${product.name}.`)
       }
+      const inventoryKey = sizes.length ? item.selectedSize || '' : DEFAULT_INVENTORY_KEY
+      if (product.inventory && (product.inventory[inventoryKey] ?? 0) < quantity) {
+        throw new Error(`${product.name}${item.selectedSize ? ` (size ${item.selectedSize})` : ''} is out of stock or has insufficient quantity.`)
+      }
       return { product_id: product.id, name: product.name, price: product.price, quantity, selected_size: item.selectedSize || null, total: product.price * quantity }
     })
     const subtotal = orderItems.reduce((sum, item) => sum + item.total, 0)
@@ -103,20 +108,21 @@ export async function POST(request: Request) {
     }
     const total = calculateOrderTotal(subtotal, discount, deliveryCharge)
     const headers = { apikey: serviceRoleKey!, Authorization: `Bearer ${serviceRoleKey}`, 'Content-Type': 'application/json' }
-    const orderResponse = await fetch(`${supabaseUrl}/rest/v1/orders`, {
+    const orderPayload = { user_id: user.id, customer_name: customerName, email, phone, address, payment_method: paymentMethod, transaction_reference: body.transactionReference?.trim() || null, proof_url: body.proofUrl?.trim() || null, notes: body.notes?.trim() || null, subtotal, discount, discount_code: discountCode || null, delivery_charge: deliveryCharge, total, status: 'pending' }
+    const orderResponse = await fetch(`${supabaseUrl}/rest/v1/rpc/create_order_with_inventory`, {
       method: 'POST',
-      headers: { ...headers, Prefer: 'return=representation' },
-      body: JSON.stringify({ user_id: user.id, customer_name: customerName, email, phone, address, payment_method: paymentMethod, transaction_reference: body.transactionReference?.trim() || null, proof_url: body.proofUrl?.trim() || null, notes: body.notes?.trim() || null, subtotal, discount, discount_code: discountCode || null, delivery_charge: deliveryCharge, total, status: 'pending' }),
+      headers,
+      body: JSON.stringify({ order_payload: orderPayload, order_items_payload: orderItems }),
     })
-    if (orderResponse.status === 404) throw new Error('Order tables are not set up yet. Run supabase/migrations/001_store.sql in your Supabase SQL editor.')
-    if (!orderResponse.ok) throw new Error('Unable to create order.')
-    const [order] = await orderResponse.json() as Array<{ id: number; order_number?: string }>
-    const itemsResponse = await fetch(`${supabaseUrl}/rest/v1/order_items`, {
-      method: 'POST', headers,
-      body: JSON.stringify(orderItems.map((item) => ({ ...item, order_id: order.id }))),
-    })
-    if (itemsResponse.status === 404) throw new Error('Order tables are not set up yet. Run supabase/migrations/001_store.sql in your Supabase SQL editor.')
-    if (!itemsResponse.ok) throw new Error('Unable to save order items.')
+    if (!orderResponse.ok) {
+      if (orderResponse.status === 404) throw new Error('Inventory order processing is not set up. Run supabase/migrations/012_inventory.sql in your Supabase SQL editor.')
+      const rpcError = await orderResponse.json() as { code?: string; message?: string }
+      if (rpcError.code === 'P0001' && rpcError.message?.startsWith('OUT_OF_STOCK:')) {
+        throw new Error('An item in your cart has just sold out or no longer has enough stock. Please review your cart.')
+      }
+      throw new Error('Unable to create order.')
+    }
+    const order = await orderResponse.json() as { id: number; order_number?: string }
     if (discountCode) {
       await fetch(`${supabaseUrl}/rest/v1/discount_codes?code=eq.${encodeURIComponent(discountCode)}`, { method: 'PATCH', headers: { ...headers, Prefer: 'return=minimal' }, body: JSON.stringify({ usage_count: discountUsageCount + 1 }) })
     }
