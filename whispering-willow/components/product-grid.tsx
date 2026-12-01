@@ -1,6 +1,6 @@
  'use client'
 
-import { ArrowRight, ShoppingBag, SlidersHorizontal } from 'lucide-react'
+import { ArrowLeft, ArrowRight, ShoppingBag, SlidersHorizontal } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import { formatPrice, isProductOutOfStock, PRODUCT_CATEGORIES, slugifyProductName, type Product } from '@/lib/products'
@@ -129,7 +129,12 @@ export function ProductGrid({ products }: ProductGridProps) {
                               View all
                               <ArrowRight className="h-4 w-4" aria-hidden="true" />
                             </Link>
-                          ) : null}
+                          ) : (
+                            <Link href="/" onClick={() => setCategory('All')} className="inline-flex items-center gap-1.5 rounded-full border border-border px-3 py-1.5 text-xs font-medium text-foreground transition-colors hover:border-primary hover:text-primary sm:px-4 sm:text-sm">
+                              <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+                              Back to Home
+                            </Link>
+                          )}
                         </div>
                       </div>
                       <div className={category === 'All' ? 'hide-scrollbar flex snap-x snap-mandatory gap-3 overflow-x-auto overscroll-x-contain pb-3 sm:gap-4' : 'grid grid-cols-2 justify-items-center gap-3 sm:grid-cols-3 sm:gap-4 xl:grid-cols-4 xl:gap-5'}>
