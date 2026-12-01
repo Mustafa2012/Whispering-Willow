@@ -144,7 +144,6 @@ export function ProductGrid({ products }: ProductGridProps) {
                                 alt={p.name}
                                 className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
                               />
-                              {p.isBestSeller ? <span className="absolute left-3 top-3 rounded-full bg-primary px-3 py-1 text-[10px] font-medium uppercase tracking-wide text-primary-foreground">Best seller</span> : null}
                               {isProductOutOfStock(p) ? <span className="absolute right-3 top-3 rounded-full bg-emerald-700 px-3 py-1 text-[10px] font-medium uppercase tracking-wide text-white">Out of stock</span> : null}
                             </Link>
                             <div className="flex flex-1 flex-col p-3 sm:p-4">
