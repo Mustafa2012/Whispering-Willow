@@ -1,6 +1,6 @@
  'use client'
 
-import { ShoppingBag, SlidersHorizontal } from 'lucide-react'
+import { ArrowRight, ShoppingBag, SlidersHorizontal } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import { formatPrice, PRODUCT_CATEGORIES, slugifyProductName, type Product } from '@/lib/products'
@@ -118,17 +118,23 @@ export function ProductGrid({ products }: ProductGridProps) {
 
                   return (
                     <section key={item} aria-labelledby={`shop-category-${slugifyProductName(item)}`}>
-                      <div className="mb-5 flex items-baseline justify-between border-b border-border/70 pb-3">
+                      <div className="mb-5 flex items-center justify-between border-b border-border/70 pb-3">
                         <h3 id={`shop-category-${slugifyProductName(item)}`} className="font-serif text-3xl text-foreground">
                           {item}
                         </h3>
-                        <span className="text-sm text-muted-foreground">{categoryProducts.length} pieces</span>
+                        <div className="flex items-center gap-4">
+                          <span className="text-sm text-muted-foreground">{categoryProducts.length} pieces</span>
+                          <Link href={`/?category=${encodeURIComponent(item)}#shop`} className="inline-flex items-center gap-1 text-sm text-primary hover:underline">
+                            View all
+                            <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                          </Link>
+                        </div>
                       </div>
-                      <div className="grid grid-cols-2 justify-items-center gap-3 sm:grid-cols-3 sm:gap-4 xl:grid-cols-4 xl:gap-5">
+                      <div className="flex snap-x snap-mandatory gap-3 overflow-x-auto overscroll-x-contain pb-3 sm:gap-4">
                         {categoryProducts.map((p) => (
                           <article
                             key={p.id ?? p.name}
-                            className="group flex w-full min-w-0 flex-col overflow-hidden rounded-xl border border-border/70 bg-card text-left shadow-sm"
+                            className="group flex w-[calc((100%-0.75rem)/2)] min-w-0 shrink-0 snap-start flex-col overflow-hidden rounded-xl border border-border/70 bg-card text-left shadow-sm sm:w-[calc((100%-2rem)/3)] xl:w-[calc((100%-3rem)/4)]"
                           >
                             <Link href={`/products/${slugifyProductName(p.name)}`} aria-label={`View ${p.name}`} className="relative aspect-[4/3] w-full overflow-hidden">
                               <img

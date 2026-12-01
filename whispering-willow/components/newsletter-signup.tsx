@@ -3,6 +3,8 @@
 import { useEffect, useState } from 'react'
 import { X } from 'lucide-react'
 
+const NEWSLETTER_POPUP_STORAGE_KEY = 'whispering-willow-newsletter-popup-seen'
+
 export function NewsletterSignup() {
   const [isOpen, setIsOpen] = useState(false)
   const [email, setEmail] = useState('')
@@ -11,15 +13,22 @@ export function NewsletterSignup() {
   const [isSuccess, setIsSuccess] = useState(false)
 
   useEffect(() => {
-    const timer = window.setTimeout(() => setIsOpen(true), 15000)
+    if (window.localStorage.getItem(NEWSLETTER_POPUP_STORAGE_KEY)) return
+
+    const timer = window.setTimeout(() => {
+      window.localStorage.setItem(NEWSLETTER_POPUP_STORAGE_KEY, 'true')
+      setIsOpen(true)
+    }, 15000)
     return () => window.clearTimeout(timer)
   }, [])
+
+  const closePopup = () => setIsOpen(false)
 
   useEffect(() => {
     if (!isOpen) return
 
     const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setIsOpen(false)
+      if (event.key === 'Escape') closePopup()
     }
 
     window.addEventListener('keydown', closeOnEscape)
@@ -53,23 +62,23 @@ export function NewsletterSignup() {
   return (
     isOpen ? (
       <div
-        className="fixed inset-0 z-[100] flex items-end justify-center bg-foreground/40 p-4 backdrop-blur-sm sm:items-center"
+        className="newsletter-backdrop fixed inset-0 z-[100] flex items-end justify-center bg-foreground/40 p-4 backdrop-blur-sm sm:items-center"
         role="presentation"
         onMouseDown={(event) => {
-          if (event.target === event.currentTarget) setIsOpen(false)
+          if (event.target === event.currentTarget) closePopup()
         }}
       >
         <div
           role="dialog"
           aria-modal="true"
           aria-labelledby="newsletter-heading"
-          className="relative w-full max-w-lg border border-border bg-background px-6 py-8 text-center shadow-2xl sm:px-10 sm:py-10"
+          className="newsletter-popup relative w-full max-w-lg rounded-3xl border border-border bg-background px-6 py-8 text-center shadow-2xl sm:px-10 sm:py-10"
         >
           <button
             type="button"
             aria-label="Close newsletter popup"
-            onClick={() => setIsOpen(false)}
-            className="absolute right-4 top-4 inline-flex h-9 w-9 items-center justify-center text-muted-foreground transition-colors hover:text-foreground"
+            onClick={closePopup}
+            className="absolute right-4 top-4 inline-flex h-9 w-9 items-center justify-center rounded-full text-muted-foreground transition-all duration-200 hover:bg-muted hover:text-foreground"
           >
             <X className="h-5 w-5" />
           </button>
@@ -87,9 +96,9 @@ export function NewsletterSignup() {
               value={email}
               onChange={(event) => setEmail(event.target.value)}
               placeholder="Your email address"
-              className="min-w-0 flex-1 border border-border bg-background px-4 py-3 text-sm text-foreground outline-none placeholder:text-muted-foreground focus:border-primary"
+              className="min-w-0 flex-1 rounded-full border border-border bg-background px-5 py-3 text-sm text-foreground outline-none placeholder:text-muted-foreground focus:border-primary"
             />
-            <button type="submit" disabled={isSubmitting} className="bg-foreground px-6 py-3 text-sm text-background transition-opacity hover:opacity-85 disabled:cursor-wait disabled:opacity-60">
+            <button type="submit" disabled={isSubmitting} className="rounded-full bg-foreground px-6 py-3 text-sm text-background transition-all duration-200 hover:-translate-y-0.5 hover:opacity-85 disabled:cursor-wait disabled:translate-y-0 disabled:opacity-60">
               {isSubmitting ? 'Joining...' : 'Sign me up'}
             </button>
           </form>
