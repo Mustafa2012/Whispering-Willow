@@ -21,6 +21,12 @@ function validSizes(sizes: string[]) {
   return sizes.length <= 20 && sizes.every((size) => size.length <= 30)
 }
 
+function normalizeImages(value: unknown, fallback: string) {
+  if (!Array.isArray(value)) return [fallback]
+  const images = value.filter((image): image is string => typeof image === 'string').map((image) => image.trim()).filter(Boolean)
+  return images.length ? images : [fallback]
+}
+
 export async function GET() {
   try {
     return NextResponse.json(await getProducts())
@@ -46,6 +52,7 @@ export async function POST(request: Request) {
     const description = product.description?.trim()
     const requestedSizes = normalizeSizes(product.sizes)
     const sizes = category?.toLowerCase() === 'rings' && requestedSizes.length === 0 ? ['6', '7', '8'] : requestedSizes
+    const images = normalizeImages(product.images, product.image?.trim() || '/placeholder.svg')
 
     if (!name || !category || !description || !validSizes(sizes)) {
       return NextResponse.json(
@@ -59,7 +66,8 @@ export async function POST(request: Request) {
       category,
       price: typeof product.price === 'number' && Number.isFinite(product.price) ? product.price : 0,
       description,
-      image: product.image?.trim() || '/placeholder.svg',
+      image: images[0],
+      images,
       sizes,
     })
 
@@ -109,6 +117,7 @@ export async function PUT(request: Request) {
     const description = product.description?.trim()
     const requestedSizes = normalizeSizes(product.sizes)
     const sizes = category?.toLowerCase() === 'rings' && requestedSizes.length === 0 ? ['6', '7', '8'] : requestedSizes
+    const images = normalizeImages(product.images, product.image?.trim() || '/placeholder.svg')
 
     if (typeof id !== 'number' || !Number.isInteger(id) || !name || !category || !description || !validSizes(sizes)) {
       return NextResponse.json(
@@ -122,7 +131,8 @@ export async function PUT(request: Request) {
       category,
       price: typeof product.price === 'number' && Number.isFinite(product.price) ? product.price : 0,
       description,
-      image: product.image?.trim() || '/placeholder.svg',
+      image: images[0],
+      images,
       sizes,
     })
 

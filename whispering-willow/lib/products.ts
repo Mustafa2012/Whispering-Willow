@@ -6,6 +6,7 @@ export type Product = {
   price: number
   description: string
   image: string
+  images?: string[]
   sizes?: string[]
   isActive?: boolean
 }

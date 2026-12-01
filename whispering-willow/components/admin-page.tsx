@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { X } from 'lucide-react'
 import { PRODUCT_CATEGORIES, type Product } from '@/lib/products'
 import { adminPasswordSessionKey, hasAdminAccess } from '@/lib/admin-browser'
 
@@ -9,7 +10,6 @@ const emptyForm = {
   category: '',
   price: '',
   description: '',
-  image: '/placeholder.svg',
   sizes: '',
 }
 
@@ -18,6 +18,7 @@ export function AdminPage() {
   const [isAuthorized, setIsAuthorized] = useState(false)
   const [products, setProducts] = useState<Product[]>([])
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null)
+  const [imageUrls, setImageUrls] = useState<string[]>([])
   const [form, setForm] = useState<ProductForm>(emptyForm)
   const [password, setPassword] = useState('')
   const [message, setMessage] = useState('')
@@ -64,38 +65,43 @@ export function AdminPage() {
     setForm((current) => ({ ...current, [name]: value }))
   }
 
-  const handleImageUpload = async (file?: File) => {
-    if (!file) {
+  const handleImageUpload = async (selectedFiles?: FileList | File) => {
+    const files = selectedFiles instanceof File ? [selectedFiles] : Array.from(selectedFiles || [])
+    if (!files.length) return
+
+    if (files.some((file) => !file.type.startsWith('image/'))) {
+      setMessage('Please choose image files.')
       return
     }
 
-    if (!file.type.startsWith('image/')) {
-      setMessage('Please choose an image file.')
+    if (files.some((file) => file.size > 5 * 1024 * 1024)) {
+      setMessage('Each image must be 5 MB or smaller.')
       return
     }
 
     setIsUploading(true)
     setMessage('')
-    const body = new FormData()
-    body.append('file', file)
-
-    const response = await fetch('/api/admin/upload', {
-      method: 'POST',
-      headers: { 'x-admin-password': password },
-      body,
-    })
-
-    if (!response.ok) {
-      const result = (await response.json()) as { error?: string }
-      setMessage(result.error || 'Unable to upload image.')
+    try {
+      for (const file of files) {
+        const body = new FormData()
+        body.append('file', file)
+        const response = await fetch('/api/admin/upload', {
+          method: 'POST',
+          headers: { 'x-admin-password': password },
+          body,
+        })
+        const result = (await response.json()) as { url?: string; error?: string }
+        if (!response.ok || !result.url) {
+          throw new Error(result.error || `Unable to upload ${file.name}.`)
+        }
+        setImageUrls((current) => [...current, result.url!])
+      }
+      setMessage('Images uploaded. Save the product to keep them.')
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : 'Unable to upload images.')
+    } finally {
       setIsUploading(false)
-      return
     }
-
-    const result = (await response.json()) as { url: string }
-    setForm((current) => ({ ...current, image: result.url }))
-    setMessage('Image uploaded. Save the product to keep this image.')
-    setIsUploading(false)
   }
 
   const selectProduct = (product: Product) => {
@@ -105,15 +111,16 @@ export function AdminPage() {
       category: product.category,
       price: String(product.price),
       description: product.description,
-      image: product.image,
       sizes: product.sizes?.join(', ') || '',
     })
+    setImageUrls(product.images?.length ? product.images : [product.image || '/placeholder.svg'])
     setMessage('')
   }
 
   const startNewProduct = () => {
     setSelectedProduct(null)
     setForm(emptyForm)
+    setImageUrls([])
     setMessage('')
   }
 
@@ -128,7 +135,8 @@ export function AdminPage() {
       category: form.category.trim(),
       price: Number(form.price) || 0,
       description: form.description.trim(),
-      image: form.image.trim() || '/placeholder.svg',
+      image: imageUrls[0] || '/placeholder.svg',
+      images: imageUrls,
       sizes: Array.from(new Set(form.sizes.split(',').map((size) => size.trim()).filter(Boolean))),
     }
 
@@ -302,23 +310,43 @@ export function AdminPage() {
                 onDragOver={(event) => event.preventDefault()}
                 onDrop={(event) => {
                   event.preventDefault()
-                  void handleImageUpload(event.dataTransfer.files[0])
+                  void handleImageUpload(event.dataTransfer.files)
                 }}
                 className="rounded-xl border border-dashed border-primary/50 bg-secondary/30 p-3"
               >
                 <label className="flex cursor-pointer flex-col items-center gap-2 text-center text-sm text-muted-foreground">
-                  <span>{isUploading ? 'Uploading image...' : 'Drag an image here or choose a file'}</span>
+                  <span>{isUploading ? 'Uploading images...' : 'Drag images here or choose files'}</span>
                   <input
                     type="file"
                     accept="image/*"
-                    onChange={(event) => void handleImageUpload(event.target.files?.[0])}
+                    multiple
+                    onChange={(event) => {
+                      void handleImageUpload(event.target.files || undefined)
+                      event.target.value = ''
+                    }}
                     className="sr-only"
                     disabled={isUploading}
                   />
-                  <span className="rounded-full border border-border px-3 py-1 text-xs text-foreground">Choose image</span>
+                  <span className="rounded-full border border-border px-3 py-1 text-xs text-foreground">Choose images</span>
                 </label>
               </div>
-              <button type="submit" disabled={isSaving} className="w-full rounded-full bg-primary px-4 py-3 text-sm text-primary-foreground transition-opacity hover:opacity-85 disabled:cursor-wait disabled:opacity-60">
+              {imageUrls.length ? (
+                <div className="grid grid-cols-3 gap-2">
+                  {imageUrls.map((url, index) => (
+                    <div key={`${url}-${index}`} className="group relative aspect-square overflow-hidden rounded-lg border border-border">
+                      <img src={url} alt={`Product image ${index + 1}`} className="h-full w-full object-cover" />
+                      <button type="button" onClick={() => {
+                        const nextImages = imageUrls.filter((_, imageIndex) => imageIndex !== index)
+                        setImageUrls(nextImages)
+                      }} aria-label={`Remove image ${index + 1}`} className="absolute right-1 top-1 rounded-full bg-background/90 p-1 text-foreground shadow hover:text-destructive">
+                        <X className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              ) : null}
+              <p className="text-xs text-muted-foreground">Add multiple product images. Each image can be up to 5 MB.</p>
+              <button type="submit" disabled={isSaving || isUploading} className="w-full rounded-full bg-primary px-4 py-3 text-sm text-primary-foreground transition-opacity hover:opacity-85 disabled:cursor-wait disabled:opacity-60">
                 {isSaving ? 'Saving...' : selectedProduct ? 'Save changes' : 'Add product'}
               </button>
             </form>

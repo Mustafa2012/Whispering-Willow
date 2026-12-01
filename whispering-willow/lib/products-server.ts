@@ -21,42 +21,47 @@ export async function getProducts(): Promise<Product[]> {
     apikey: supabaseServiceRoleKey!,
     Authorization: `Bearer ${supabaseServiceRoleKey}`,
   }
-  let response = await fetch(`${supabaseUrl}/rest/v1/products?select=id,name,category,price,description,image,sizes,is_active,created_at&order=created_at.desc`, {
-    headers,
-    cache: 'no-store',
-  })
-
   let hasSizesColumn = true
-  if (!response.ok && (response.status === 400 || response.status === 404)) {
-    const errorBody = await response.text()
-    const missingTable = /does not exist|relation .*products|not found/i.test(errorBody)
-    if (missingTable) {
-      return defaultProducts
-    }
-    if (!errorBody.toLowerCase().includes('sizes')) {
-      throw new Error(`Supabase products request failed with status ${response.status}.`)
-    }
-    hasSizesColumn = false
-    response = await fetch(`${supabaseUrl}/rest/v1/products?select=id,name,category,price,description,image,is_active,created_at&order=created_at.desc`, {
+  let hasImagesColumn = true
+  const fetchProducts = () => {
+    const columns = ['id', 'name', 'category', 'price', 'description', 'image', 'is_active', 'created_at']
+    if (hasImagesColumn) columns.push('images')
+    if (hasSizesColumn) columns.push('sizes')
+    return fetch(`${supabaseUrl}/rest/v1/products?select=${columns.join(',')}&order=created_at.desc`, {
       headers,
       cache: 'no-store',
     })
   }
 
-  if (response.status === 404) {
-    return defaultProducts
+  let response = await fetchProducts()
+  while (!response.ok && (response.status === 400 || response.status === 404)) {
+    const errorBody = await response.text()
+    if (/does not exist|relation .*products|not found/i.test(errorBody)) {
+      return defaultProducts
+    }
+    const missingSizes = hasSizesColumn && /\bsizes\b/i.test(errorBody)
+    const missingImages = hasImagesColumn && /\bimages\b/i.test(errorBody)
+    if (!missingSizes && !missingImages) {
+      throw new Error(`Supabase products request failed with status ${response.status}.`)
+    }
+    hasSizesColumn = hasSizesColumn && !missingSizes
+    hasImagesColumn = hasImagesColumn && !missingImages
+    response = await fetchProducts()
   }
 
-  if (!response.ok) {
-    throw new Error(`Supabase products request failed with status ${response.status}.`)
-  }
+  if (!response.ok) throw new Error(`Supabase products request failed with status ${response.status}.`)
 
   const normalizeRows = (rows: Array<Product & { is_active?: boolean }>): Product[] =>
-    rows.map(({ is_active, ...product }) => ({
-      ...product,
-      sizes: hasSizesColumn && product.sizes?.length ? product.sizes : product.category === 'Rings' ? ['6', '7', '8'] : [],
-      isActive: is_active ?? true,
-    }))
+    rows.map(({ is_active, ...product }) => {
+      const images = hasImagesColumn && product.images?.length ? product.images : [product.image || '/placeholder.svg']
+      return {
+        ...product,
+        image: images[0],
+        images,
+        sizes: hasSizesColumn && product.sizes?.length ? product.sizes : product.category === 'Rings' ? ['6', '7', '8'] : [],
+        isActive: is_active ?? true,
+      }
+    })
 
   const storedProducts = normalizeRows(await response.json() as Array<Product & { is_active?: boolean }>)
 
@@ -66,12 +71,13 @@ export async function getProducts(): Promise<Product[]> {
     return storedProducts
   }
 
-  const seedRows = defaultProducts.map(({ name, category, price, description, image, sizes }) => ({
+  const seedRows = defaultProducts.map(({ name, category, price, description, image, images, sizes }) => ({
     name,
     category,
     price,
     description,
     image,
+    ...(hasImagesColumn ? { images: images?.length ? images : [image] } : {}),
     ...(hasSizesColumn ? { sizes: sizes ?? [] } : {}),
   }))
 
