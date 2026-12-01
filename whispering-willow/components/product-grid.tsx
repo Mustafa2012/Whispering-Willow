@@ -124,17 +124,19 @@ export function ProductGrid({ products }: ProductGridProps) {
                         </h3>
                         <div className="flex items-center gap-2 sm:gap-4">
                           <span className="hidden text-sm text-muted-foreground sm:inline">{categoryProducts.length} pieces</span>
-                          <Link href={`/?category=${encodeURIComponent(item)}#shop`} className="inline-flex items-center gap-1.5 rounded-full bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground transition-colors hover:bg-primary/85 sm:px-4 sm:text-sm">
-                            View all
-                            <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                          </Link>
+                          {category === 'All' ? (
+                            <Link href={`/?category=${encodeURIComponent(item)}#shop`} className="inline-flex items-center gap-1.5 rounded-full bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground transition-colors hover:bg-primary/85 sm:px-4 sm:text-sm">
+                              View all
+                              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                            </Link>
+                          ) : null}
                         </div>
                       </div>
-                      <div className="hide-scrollbar flex snap-x snap-mandatory gap-3 overflow-x-auto overscroll-x-contain pb-3 sm:gap-4">
+                      <div className={category === 'All' ? 'hide-scrollbar flex snap-x snap-mandatory gap-3 overflow-x-auto overscroll-x-contain pb-3 sm:gap-4' : 'grid grid-cols-2 justify-items-center gap-3 sm:grid-cols-3 sm:gap-4 xl:grid-cols-4 xl:gap-5'}>
                         {categoryProducts.map((p) => (
                           <article
                             key={p.id ?? p.name}
-                            className="group flex w-[calc((100%-0.75rem)/2)] min-w-0 shrink-0 snap-start flex-col overflow-hidden rounded-xl border border-border/70 bg-card text-left shadow-sm sm:w-[calc((100%-2rem)/3)] xl:w-[calc((100%-3rem)/4)]"
+                            className={`group flex min-w-0 flex-col overflow-hidden rounded-xl border border-border/70 bg-card text-left shadow-sm ${category === 'All' ? 'w-[calc((100%-0.75rem)/2)] shrink-0 snap-start sm:w-[calc((100%-2rem)/3)] xl:w-[calc((100%-3rem)/4)]' : 'w-full'}`}
                           >
                             <Link href={`/products/${slugifyProductName(p.name)}`} aria-label={`View ${p.name}`} className="relative aspect-[4/3] w-full overflow-hidden">
                               <img
