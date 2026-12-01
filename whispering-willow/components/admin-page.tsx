@@ -19,6 +19,7 @@ export function AdminPage() {
   const [products, setProducts] = useState<Product[]>([])
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null)
   const [imageUrls, setImageUrls] = useState<string[]>([])
+  const [isBestSeller, setIsBestSeller] = useState(false)
   const [form, setForm] = useState<ProductForm>(emptyForm)
   const [password, setPassword] = useState('')
   const [message, setMessage] = useState('')
@@ -115,6 +116,7 @@ export function AdminPage() {
       sizes: product.sizes?.join(', ') || '',
     })
     setImageUrls(product.images?.length ? product.images : [product.image || '/placeholder.svg'])
+    setIsBestSeller(product.isBestSeller === true)
     setMessage('')
   }
 
@@ -122,6 +124,7 @@ export function AdminPage() {
     setSelectedProduct(null)
     setForm(emptyForm)
     setImageUrls([])
+    setIsBestSeller(false)
     setMessage('')
   }
 
@@ -138,6 +141,7 @@ export function AdminPage() {
       description: form.description.trim(),
       image: imageUrls[0] || '/placeholder.svg',
       images: imageUrls,
+      isBestSeller,
       sizes: Array.from(new Set(form.sizes.split(',').map((size) => size.trim()).filter(Boolean))),
     }
 
@@ -173,6 +177,7 @@ export function AdminPage() {
       setProducts(refreshedProducts)
       setForm(emptyForm)
       setImageUrls([])
+      setIsBestSeller(false)
       setMessage('Product added.')
     }
 
@@ -307,6 +312,10 @@ export function AdminPage() {
               </label>
               <input name="price" value={form.price} onChange={handleFormChange} placeholder="Price" className="w-full rounded-xl border border-border bg-card px-3 py-2 text-sm text-foreground outline-none placeholder:text-muted-foreground" />
               <input name="sizes" value={form.sizes} onChange={handleFormChange} placeholder="Sizes (comma-separated, optional)" className="w-full rounded-xl border border-border bg-card px-3 py-2 text-sm text-foreground outline-none placeholder:text-muted-foreground" />
+              <label className="flex items-center gap-3 rounded-xl border border-border bg-card px-3 py-3 text-sm text-foreground">
+                <input type="checkbox" checked={isBestSeller} onChange={(event) => setIsBestSeller(event.target.checked)} className="h-4 w-4 accent-primary" />
+                Mark as a best seller
+              </label>
               <textarea name="description" value={form.description} onChange={handleFormChange} placeholder="Short description" rows={5} required className="w-full rounded-xl border border-border bg-card px-3 py-2 text-sm text-foreground outline-none placeholder:text-muted-foreground" />
               <div
                 onDragOver={(event) => event.preventDefault()}

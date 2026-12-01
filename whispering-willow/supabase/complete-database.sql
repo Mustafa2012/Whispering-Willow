@@ -9,11 +9,13 @@ create table if not exists products (
   description text not null default '',
   image text not null default '/placeholder.svg',
   images text[] default '{}',
+  is_best_seller boolean not null default false,
   created_at timestamptz not null default now()
 );
 
 alter table products add column if not exists is_active boolean not null default true;
 alter table products add column if not exists images text[] default '{}';
+alter table products add column if not exists is_best_seller boolean not null default false;
 alter table products alter column price type numeric using regexp_replace(price::text, '[^0-9.]', '', 'g')::numeric;
 
 update products

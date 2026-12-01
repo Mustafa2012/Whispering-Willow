@@ -69,6 +69,7 @@ export async function POST(request: Request) {
       image: images[0],
       images,
       sizes,
+      isBestSeller: product.isBestSeller === true,
     })
 
     return NextResponse.json({ success: true }, { status: 201 })
@@ -134,6 +135,7 @@ export async function PUT(request: Request) {
       image: images[0],
       images,
       sizes,
+      isBestSeller: product.isBestSeller === true,
     })
 
     return NextResponse.json({ success: true })

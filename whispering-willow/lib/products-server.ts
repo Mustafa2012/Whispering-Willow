@@ -23,10 +23,12 @@ export async function getProducts(): Promise<Product[]> {
   }
   let hasSizesColumn = true
   let hasImagesColumn = true
+  let hasBestSellerColumn = true
   const fetchProducts = () => {
     const columns = ['id', 'name', 'category', 'price', 'description', 'image', 'is_active', 'created_at']
     if (hasImagesColumn) columns.push('images')
     if (hasSizesColumn) columns.push('sizes')
+    if (hasBestSellerColumn) columns.push('is_best_seller')
     return fetch(`${supabaseUrl}/rest/v1/products?select=${columns.join(',')}&order=created_at.desc`, {
       headers,
       cache: 'no-store',
@@ -38,7 +40,8 @@ export async function getProducts(): Promise<Product[]> {
     const errorBody = await response.text()
     const missingSizes: boolean = hasSizesColumn && /\bsizes\b/i.test(errorBody)
     const missingImages: boolean = hasImagesColumn && /\bimages\b/i.test(errorBody)
-    if (!missingSizes && !missingImages) {
+    const missingBestSeller: boolean = hasBestSellerColumn && /\bis_best_seller\b/i.test(errorBody)
+    if (!missingSizes && !missingImages && !missingBestSeller) {
       if (/does not exist|relation .*products|not found/i.test(errorBody)) {
         return defaultProducts
       }
@@ -46,24 +49,27 @@ export async function getProducts(): Promise<Product[]> {
     }
     hasSizesColumn = hasSizesColumn && !missingSizes
     hasImagesColumn = hasImagesColumn && !missingImages
+    hasBestSellerColumn = hasBestSellerColumn && !missingBestSeller
     response = await fetchProducts()
   }
 
   if (!response.ok) throw new Error(`Supabase products request failed with status ${response.status}.`)
 
-  const normalizeRows = (rows: Array<Product & { is_active?: boolean }>): Product[] =>
-    rows.map(({ is_active, ...product }) => {
+  type ProductRow = Product & { is_active?: boolean; is_best_seller?: boolean }
+  const normalizeRows = (rows: ProductRow[]): Product[] =>
+    rows.map(({ is_active, is_best_seller, ...product }) => {
       const images = hasImagesColumn && product.images?.length ? product.images : [product.image || '/placeholder.svg']
       return {
         ...product,
         image: images[0],
         images,
         sizes: hasSizesColumn && product.sizes?.length ? product.sizes : product.category === 'Rings' ? ['6', '7', '8'] : [],
+        isBestSeller: hasBestSellerColumn ? is_best_seller ?? false : false,
         isActive: is_active ?? true,
       }
     })
 
-  const storedProducts = normalizeRows(await response.json() as Array<Product & { is_active?: boolean }>)
+  const storedProducts = normalizeRows(await response.json() as ProductRow[])
 
   // Only seed a brand-new, empty catalog. Re-seeding any "missing" default on
   // every request would bring back products that were deleted or renamed on purpose.
@@ -79,6 +85,7 @@ export async function getProducts(): Promise<Product[]> {
     image,
     ...(hasImagesColumn ? { images: images?.length ? images : [image] } : {}),
     ...(hasSizesColumn ? { sizes: sizes ?? [] } : {}),
+    ...(hasBestSellerColumn ? { is_best_seller: false } : {}),
   }))
 
   const seedResponse = await fetch(`${supabaseUrl}/rest/v1/products`, {
@@ -96,7 +103,12 @@ export async function getProducts(): Promise<Product[]> {
     throw new Error(`Unable to seed the existing product catalog (status ${seedResponse.status}): ${detail}`)
   }
 
-  return normalizeRows(await seedResponse.json() as Array<Product & { is_active?: boolean }>)
+  return normalizeRows(await seedResponse.json() as ProductRow[])
+}
+
+function toProductRow(product: Product) {
+  const { isBestSeller, ...fields } = product
+  return { ...fields, is_best_seller: isBestSeller ?? false }
 }
 
 export async function createProduct(product: Product) {
@@ -112,7 +124,7 @@ export async function createProduct(product: Product) {
       'Content-Type': 'application/json',
       Prefer: 'return=minimal',
     },
-    body: JSON.stringify(product),
+    body: JSON.stringify(toProductRow(product)),
   })
 
   if (!response.ok) {
@@ -151,7 +163,7 @@ export async function updateProduct(id: number, product: Product) {
       'Content-Type': 'application/json',
       Prefer: 'return=minimal',
     },
-    body: JSON.stringify(product),
+    body: JSON.stringify(toProductRow(product)),
   })
 
   if (!response.ok) {

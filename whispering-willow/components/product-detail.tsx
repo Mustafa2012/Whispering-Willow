@@ -52,7 +52,10 @@ export function ProductDetail({ product }: { product: Product }) {
           </div>
 
           <section className="pb-10 lg:pt-1">
-            <p className="text-sm uppercase tracking-[0.18em] text-primary">{product.category}</p>
+            <div className="flex flex-wrap items-center gap-3">
+              <p className="text-sm uppercase tracking-[0.18em] text-primary">{product.category}</p>
+              {product.isBestSeller ? <span className="rounded-full bg-primary px-3 py-1 text-xs font-medium uppercase tracking-wide text-primary-foreground">Best seller</span> : null}
+            </div>
             <h1 className="mt-3 max-w-3xl font-serif text-4xl leading-tight text-foreground sm:text-5xl">{product.name}</h1>
             <p className="mt-4 text-2xl text-foreground">{formatPrice(product.price)}</p>
             <p className="mt-7 flex items-center gap-2 text-sm text-muted-foreground">

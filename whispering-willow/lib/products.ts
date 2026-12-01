@@ -8,6 +8,7 @@ export type Product = {
   image: string
   images?: string[]
   sizes?: string[]
+  isBestSeller?: boolean
   isActive?: boolean
 }
 
