@@ -152,7 +152,7 @@ export function AdminPage() {
       image: imageUrls[0] || '/placeholder.svg',
       images: imageUrls,
       ...(!selectedProduct || inventoryEdited ? {
-        inventory: Object.fromEntries(inventoryKeys.map((key) => [key, Number(inventoryCounts[key] ?? 0)])),
+        inventory: Object.fromEntries(inventoryKeys.map((key) => [key, Number(inventoryCounts[key] ?? 1)])),
       } : {}),
       isBestSeller,
       sizes: Array.from(new Set(form.sizes.split(',').map((size) => size.trim()).filter(Boolean))),
@@ -340,7 +340,7 @@ export function AdminPage() {
                   {inventoryKeys.map((key) => (
                     <label key={key} className="flex items-center justify-between gap-3 text-sm text-muted-foreground">
                       <span>{key === DEFAULT_INVENTORY_KEY ? 'Product' : `Size ${key}`}</span>
-                      <input type="number" min="0" step="1" value={inventoryCounts[key] ?? '0'} onChange={(event) => {
+                      <input type="number" min="0" step="1" value={inventoryCounts[key] ?? '1'} onChange={(event) => {
                         setInventoryCounts((current) => ({ ...current, [key]: event.target.value }))
                         setInventoryEdited(true)
                       }} aria-label={`Inventory for ${key === DEFAULT_INVENTORY_KEY ? 'product' : `size ${key}`}`} className="w-24 rounded-xl border border-border bg-background px-3 py-2 text-right text-foreground outline-none" />

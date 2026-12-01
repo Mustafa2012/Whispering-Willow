@@ -85,25 +85,6 @@ export function ProductDetail({ product, bestSellerProducts }: ProductDetailProp
             </p>
             <p className="mt-8 border-b border-border pb-8 text-base leading-relaxed text-muted-foreground">{product.description}</p>
 
-            {bestSellerProducts.length > 0 ? (
-              <section aria-labelledby="best-sellers-heading" className="mt-8 border-y border-border/70 py-5">
-                <h2 id="best-sellers-heading" className="font-serif text-2xl text-foreground">Best sellers</h2>
-                <div className="mt-3 grid gap-2 sm:grid-cols-2">
-                  {bestSellerProducts.map((bestSeller) => (
-                    <Link
-                      key={bestSeller.id ?? bestSeller.name}
-                      href={`/products/${slugifyProductName(bestSeller.name)}`}
-                      className="rounded-xl border border-border/70 bg-card px-3 py-2 transition-colors hover:border-primary"
-                    >
-                      <span className="text-[10px] uppercase tracking-wide text-primary">Best seller</span>
-                      <span className="mt-1 block font-serif text-base leading-tight text-foreground">{bestSeller.name}</span>
-                      <span className="mt-1 block text-xs text-muted-foreground">{formatPrice(bestSeller.price)}</span>
-                    </Link>
-                  ))}
-                </div>
-              </section>
-            ) : null}
-
             {sizes.length ? (
               <fieldset className="mt-8">
                 <legend className="mb-4 text-sm font-medium uppercase tracking-wide text-foreground">Select size</legend>
@@ -144,6 +125,26 @@ export function ProductDetail({ product, bestSellerProducts }: ProductDetailProp
               <ShoppingBag className="h-5 w-5" />
               {selectedOutOfStock ? 'Out of stock' : added ? 'Added to cart' : 'Add to cart'}
             </button>
+            {bestSellerProducts.length > 0 ? (
+              <section aria-labelledby="best-sellers-heading" className="mt-8">
+                <h2 id="best-sellers-heading" className="font-serif text-2xl text-foreground">Our Best Sellers</h2>
+                <div className="hide-scrollbar mt-3 flex gap-3 overflow-x-auto pb-2">
+                  {bestSellerProducts.map((bestSeller) => (
+                    <Link
+                      key={bestSeller.id ?? bestSeller.name}
+                      href={`/products/${slugifyProductName(bestSeller.name)}`}
+                      className="w-32 shrink-0 overflow-hidden rounded-xl border border-border/70 bg-card transition-colors hover:border-primary sm:w-36"
+                    >
+                      <img src={bestSeller.image || '/placeholder.svg'} alt={bestSeller.name} className="aspect-square w-full object-cover" />
+                      <div className="p-2">
+                        <span className="block truncate font-serif text-sm text-foreground">{bestSeller.name}</span>
+                        <span className="mt-1 block text-xs text-muted-foreground">{formatPrice(bestSeller.price)}</span>
+                      </div>
+                    </Link>
+                  ))}
+                </div>
+              </section>
+            ) : null}
             {sizes.length && !selectedSize ? <p className="mt-2 text-sm text-muted-foreground">Choose a size to continue.</p> : null}
             <p className="mt-5 bg-secondary/50 px-4 py-4 text-center text-sm text-muted-foreground">Cash on Delivery available — Pay when you receive your order</p>
           </section>

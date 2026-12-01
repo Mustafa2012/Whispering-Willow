@@ -33,7 +33,7 @@ function normalizeInventory(value: unknown, sizes: string[]): Record<string, num
   const submitted = value as Record<string, unknown> | undefined
   const inventory: Record<string, number> = {}
   for (const key of keys) {
-    const quantity = submitted && Object.prototype.hasOwnProperty.call(submitted, key) ? submitted[key] : 0
+    const quantity = submitted && Object.prototype.hasOwnProperty.call(submitted, key) ? submitted[key] : 1
     if (typeof quantity !== 'number' || !Number.isInteger(quantity) || quantity < 0 || quantity > 2147483647) return null
     inventory[key] = quantity
   }

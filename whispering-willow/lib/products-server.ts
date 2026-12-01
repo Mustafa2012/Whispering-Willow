@@ -1,5 +1,5 @@
 import { unstable_noStore as noStore } from 'next/cache'
-import { products as defaultProducts, type Product } from '@/lib/products'
+import { DEFAULT_INVENTORY_KEY, products as defaultProducts, type Product } from '@/lib/products'
 
 const supabaseUrl = process.env.SUPABASE_URL
   ?.replace(/\/+$/, '')
@@ -90,7 +90,9 @@ export async function getProducts(): Promise<Product[]> {
     ...(hasImagesColumn ? { images: images?.length ? images : [image] } : {}),
     ...(hasSizesColumn ? { sizes: sizes ?? [] } : {}),
     ...(hasBestSellerColumn ? { is_best_seller: false } : {}),
-    ...(hasInventoryColumn ? { inventory: {} } : {}),
+    ...(hasInventoryColumn ? {
+      inventory: Object.fromEntries((sizes?.length ? sizes : [DEFAULT_INVENTORY_KEY]).map((key) => [key, 1])),
+    } : {}),
   }))
 
   const seedResponse = await fetch(`${supabaseUrl}/rest/v1/products`, {
