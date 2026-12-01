@@ -4,7 +4,7 @@
 
 From `whispering-willow`, install dependencies with `pnpm install` and run the app with `pnpm dev`.
 
-Create a Supabase project, set the values in `.env.local`, and run the SQL files in `whispering-willow/supabase/migrations` in order: `001_store.sql`, `002_order_charges.sql`, `003_store_reviews.sql`, `004_product_sizes.sql`, `005_review_media.sql`, `006_shipping_settings.sql`, `007_admin_emails.sql`, and `008_payment_settings.sql`. These migrations set up the catalog, orders, discounts, product size choices, store testimonials, private review-image storage, shipping and payment settings, and authorized admin emails.
+Create a Supabase project, set the values in `.env.local`, and run the SQL files in `whispering-willow/supabase/migrations` in order: `001_store.sql`, `002_order_charges.sql`, `003_store_reviews.sql`, `004_product_sizes.sql`, `005_review_media.sql`, `006_shipping_settings.sql`, `007_admin_emails.sql`, `008_payment_settings.sql`, `009_newsletter_subscribers.sql`, and `010_product_images.sql`. These migrations set up the catalog, orders, discounts, product size choices and multiple product images, store testimonials, private review-image storage, shipping and payment settings, newsletter subscribers, and authorized admin emails.
 
 Required environment variables are listed in `whispering-willow/.env.example`. Configure `ADMIN_PANEL_USERNAME` and `ADMIN_PANEL_PASSWORD` for username/password access to `/admin`. The `007_admin_emails.sql` migration initially authorizes `mustafaali192012@gmail.com`; apply it before using email access.
 

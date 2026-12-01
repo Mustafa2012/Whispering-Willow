@@ -36,12 +36,12 @@ export async function getProducts(): Promise<Product[]> {
   let response = await fetchProducts()
   while (!response.ok && (response.status === 400 || response.status === 404)) {
     const errorBody = await response.text()
-    if (/does not exist|relation .*products|not found/i.test(errorBody)) {
-      return defaultProducts
-    }
-    const missingSizes = hasSizesColumn && /\bsizes\b/i.test(errorBody)
-    const missingImages = hasImagesColumn && /\bimages\b/i.test(errorBody)
+    const missingSizes: boolean = hasSizesColumn && /\bsizes\b/i.test(errorBody)
+    const missingImages: boolean = hasImagesColumn && /\bimages\b/i.test(errorBody)
     if (!missingSizes && !missingImages) {
+      if (/does not exist|relation .*products|not found/i.test(errorBody)) {
+        return defaultProducts
+      }
       throw new Error(`Supabase products request failed with status ${response.status}.`)
     }
     hasSizesColumn = hasSizesColumn && !missingSizes

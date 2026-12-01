@@ -12,6 +12,8 @@ export function ProductDetail({ product }: { product: Product }) {
   const [quantity, setQuantity] = useState(1)
   const [added, setAdded] = useState(false)
   const sizes = product.sizes || []
+  const images = product.images?.length ? product.images : [product.image || '/placeholder.svg']
+  const [selectedImage, setSelectedImage] = useState(images[0])
 
   const handleAdd = () => {
     if (sizes.length && !selectedSize) return
@@ -34,8 +36,19 @@ export function ProductDetail({ product }: { product: Product }) {
         </nav>
 
         <div className="grid items-start gap-10 lg:grid-cols-[minmax(0,1.05fr)_minmax(380px,0.95fr)] lg:gap-14">
-          <div className="group relative aspect-square cursor-zoom-in overflow-hidden bg-secondary/30">
-            <img src={product.image || '/placeholder.svg'} alt={product.name} className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-150" />
+          <div>
+            <div className="group relative aspect-square cursor-zoom-in overflow-hidden bg-secondary/30">
+              <img src={selectedImage} alt={product.name} className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-150" />
+            </div>
+            {images.length > 1 ? (
+              <div className="mt-3 flex gap-3 overflow-x-auto pb-2" aria-label="Product images">
+                {images.map((image, index) => (
+                  <button key={`${image}-${index}`} type="button" onClick={() => setSelectedImage(image)} aria-label={`Show product image ${index + 1}`} aria-pressed={selectedImage === image} className={`h-20 w-20 shrink-0 overflow-hidden border-2 transition-colors ${selectedImage === image ? 'border-primary' : 'border-transparent hover:border-border'}`}>
+                    <img src={image} alt="" className="h-full w-full object-cover" />
+                  </button>
+                ))}
+              </div>
+            ) : null}
           </div>
 
           <section className="pb-10 lg:pt-1">

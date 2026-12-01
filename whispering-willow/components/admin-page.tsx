@@ -94,7 +94,8 @@ export function AdminPage() {
         if (!response.ok || !result.url) {
           throw new Error(result.error || `Unable to upload ${file.name}.`)
         }
-        setImageUrls((current) => [...current, result.url!])
+        const uploadedUrl = result.url
+        setImageUrls((current) => [...current, uploadedUrl])
       }
       setMessage('Images uploaded. Save the product to keep them.')
     } catch (error) {
@@ -171,6 +172,7 @@ export function AdminPage() {
       const refreshedProducts = await fetch('/api/products').then((result) => result.json() as Promise<Product[]>)
       setProducts(refreshedProducts)
       setForm(emptyForm)
+      setImageUrls([])
       setMessage('Product added.')
     }
 
