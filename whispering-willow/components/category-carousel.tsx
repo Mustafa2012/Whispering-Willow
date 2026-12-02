@@ -50,7 +50,7 @@ export function CategoryCarousel({ products }: CategoryCarouselProps) {
               <a
                 key={name}
                 href={`#shop-category-${slugifyProductName(name)}`}
-                className="group relative aspect-square w-[78vw] max-w-[360px] shrink-0 snap-start overflow-hidden bg-secondary sm:w-[calc((100%-2rem)/3)] lg:w-[calc((100%-3rem)/4)]"
+                className="group relative aspect-square w-[78vw] max-w-[360px] shrink-0 snap-start overflow-hidden rounded-2xl bg-secondary sm:w-[calc((100%-2rem)/3)] lg:w-[calc((100%-3rem)/4)]"
               >
                 <img
                   src={image}
