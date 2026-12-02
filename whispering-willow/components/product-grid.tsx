@@ -59,15 +59,6 @@ export function ProductGrid({ products }: ProductGridProps) {
   return (
     <section id="shop" className="bg-secondary/30">
       <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 md:py-16">
-        <div className="mb-8 flex flex-col items-center text-center">
-          <span className="text-xs uppercase tracking-[0.25em] text-primary">
-            Choose quality, not clutter
-          </span>
-          <h2 className="mt-3 font-serif text-4xl tracking-tight text-foreground md:text-5xl">
-            Jewelry that whispers stories
-          </h2>
-        </div>
-
         <div className="mb-6 flex flex-wrap items-center justify-between gap-3 border-y border-border/70 py-3">
           <div className="flex min-w-0 items-center gap-4">
             <button type="button" onClick={() => setFiltersOpen((open) => !open)} aria-expanded={filtersOpen} className="inline-flex items-center gap-2 text-sm text-foreground hover:text-primary">
