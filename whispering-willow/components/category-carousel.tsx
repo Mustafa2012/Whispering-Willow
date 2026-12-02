@@ -2,7 +2,7 @@
 
 import { ArrowLeft, ArrowRight } from 'lucide-react'
 import { useRef } from 'react'
-import { PRODUCT_CATEGORIES, slugifyProductName, type Product } from '@/lib/products'
+import { PRODUCT_CATEGORIES, type Product } from '@/lib/products'
 
 type CategoryCarouselProps = {
   products: Product[]
@@ -49,7 +49,7 @@ export function CategoryCarousel({ products }: CategoryCarouselProps) {
             {slides.map(({ name, image }) => (
               <a
                 key={name}
-                href={`#shop-category-${slugifyProductName(name)}`}
+                href={`/?category=${encodeURIComponent(name)}#shop`}
                 className="group relative aspect-square w-[78vw] max-w-[360px] shrink-0 snap-start overflow-hidden rounded-2xl bg-secondary sm:w-[calc((100%-2rem)/3)] lg:w-[calc((100%-3rem)/4)]"
               >
                 <img
