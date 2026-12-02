@@ -4,6 +4,7 @@ export type Product = {
   name: string
   category: string
   price: number
+  discountedPrice?: number | null
   description: string
   image: string
   images?: string[]
@@ -150,6 +151,10 @@ export const INSTAGRAM_URL = 'https://instagram.com/whisperingwillow.pk'
 
 export function formatPrice(price: number) {
   return `PKR ${price.toLocaleString('en-PK')}`
+}
+
+export function getProductPrice(product: Product) {
+  return product.discountedPrice ?? product.price
 }
 
 export function slugifyProductName(name: string) {

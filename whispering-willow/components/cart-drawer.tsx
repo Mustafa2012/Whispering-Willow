@@ -1,7 +1,7 @@
 'use client'
 
 import { ArrowRight, Minus, Plus, ShoppingBag, Trash2 } from 'lucide-react'
-import { formatPrice } from '@/lib/products'
+import { formatPrice, getProductPrice } from '@/lib/products'
 import { useCart } from '@/components/cart-provider'
 
 type CartDrawerProps = {
@@ -43,12 +43,12 @@ export function CartDrawer({ isOpen, onClose }: CartDrawerProps) {
                   <img src={item.image || '/placeholder.svg'} alt={item.name} className="h-20 w-20 rounded-xl object-cover" />
                   <div className="min-w-0 flex-1">
                     <div className="flex justify-between gap-2"><h3 className="truncate font-serif text-lg text-foreground">{item.name}</h3><button type="button" onClick={() => removeItem(item.name)} aria-label={`Remove ${item.name}`} className="text-muted-foreground hover:text-destructive"><Trash2 className="h-4 w-4" /></button></div>
-                    <p className="mt-1 text-sm text-muted-foreground">{formatPrice(item.price)}</p>
+                    <p className="mt-1 text-sm text-muted-foreground">{formatPrice(getProductPrice(item))}</p>
                     <div className="mt-3 flex items-center gap-2">
                       <button type="button" onClick={() => updateQuantity(item.name, item.quantity - 1)} aria-label={`Decrease ${item.name} quantity`} className="rounded-full border border-border p-1.5 hover:bg-secondary"><Minus className="h-3.5 w-3.5" /></button>
                       <span className="min-w-5 text-center text-sm">{item.quantity}</span>
                       <button type="button" onClick={() => updateQuantity(item.name, item.quantity + 1)} aria-label={`Increase ${item.name} quantity`} className="rounded-full border border-border p-1.5 hover:bg-secondary"><Plus className="h-3.5 w-3.5" /></button>
-                      <span className="ml-auto text-sm font-medium text-foreground">{formatPrice(item.price * item.quantity)}</span>
+                      <span className="ml-auto text-sm font-medium text-foreground">{formatPrice(getProductPrice(item) * item.quantity)}</span>
                     </div>
                   </div>
                 </article>

@@ -21,6 +21,16 @@ function validSizes(sizes: string[]) {
   return sizes.length <= 20 && sizes.every((size) => size.length <= 30)
 }
 
+function validProductPrices(price: unknown, discountedPrice: unknown): price is number {
+  if (typeof price !== 'number' || !Number.isFinite(price) || price < 0) return false
+  return discountedPrice === undefined || discountedPrice === null || (
+    typeof discountedPrice === 'number' &&
+    Number.isFinite(discountedPrice) &&
+    discountedPrice > 0 &&
+    discountedPrice < price
+  )
+}
+
 function normalizeImages(value: unknown, fallback: string) {
   if (!Array.isArray(value)) return [fallback]
   const images = value.filter((image): image is string => typeof image === 'string').map((image) => image.trim()).filter(Boolean)
@@ -68,9 +78,9 @@ export async function POST(request: Request) {
     const images = normalizeImages(product.images, product.image?.trim() || '/placeholder.svg')
     const inventory = normalizeInventory(product.inventory, sizes)
 
-    if (!name || !category || !description || !validSizes(sizes) || !inventory) {
+    if (!name || !category || !description || !validSizes(sizes) || !inventory || !validProductPrices(product.price, product.discountedPrice)) {
       return NextResponse.json(
-        { error: 'Enter a name, category, description, valid inventory quantities, and up to 20 valid size options.' },
+        { error: 'Enter a name, category, description, valid prices, inventory quantities, and up to 20 valid size options. A discounted price must be greater than zero and lower than the original price.' },
         { status: 400 },
       )
     }
@@ -78,7 +88,8 @@ export async function POST(request: Request) {
     await createProduct({
       name,
       category,
-      price: typeof product.price === 'number' && Number.isFinite(product.price) ? product.price : 0,
+      price: product.price,
+      discountedPrice: product.discountedPrice ?? null,
       description,
       image: images[0],
       images,
@@ -136,9 +147,9 @@ export async function PUT(request: Request) {
     const images = normalizeImages(product.images, product.image?.trim() || '/placeholder.svg')
     const inventory = product.inventory === undefined ? undefined : normalizeInventory(product.inventory, sizes)
 
-    if (typeof id !== 'number' || !Number.isInteger(id) || !name || !category || !description || !validSizes(sizes) || (product.inventory !== undefined && !inventory)) {
+    if (typeof id !== 'number' || !Number.isInteger(id) || !name || !category || !description || !validSizes(sizes) || (product.inventory !== undefined && !inventory) || !validProductPrices(product.price, product.discountedPrice)) {
       return NextResponse.json(
-        { error: 'Product ID, name, category, description, valid inventory quantities, and up to 20 valid size options are required.' },
+        { error: 'Product ID, name, category, description, valid prices, inventory quantities, and up to 20 valid size options are required. A discounted price must be greater than zero and lower than the original price.' },
         { status: 400 },
       )
     }
@@ -146,7 +157,8 @@ export async function PUT(request: Request) {
     await updateProduct(id, {
       name,
       category,
-      price: typeof product.price === 'number' && Number.isFinite(product.price) ? product.price : 0,
+      price: product.price,
+      discountedPrice: product.discountedPrice ?? null,
       description,
       image: images[0],
       images,

@@ -9,6 +9,7 @@ const emptyForm = {
   name: '',
   category: '',
   price: '',
+  discountedPrice: '',
   description: '',
   sizes: '',
 }
@@ -118,6 +119,7 @@ export function AdminPage() {
       name: product.name,
       category: product.category,
       price: String(product.price),
+      discountedPrice: product.discountedPrice == null ? '' : String(product.discountedPrice),
       description: product.description,
       sizes: product.sizes?.join(', ') || '',
     })
@@ -148,6 +150,7 @@ export function AdminPage() {
       name: form.name.trim(),
       category: form.category.trim(),
       price: Number(form.price) || 0,
+      discountedPrice: form.discountedPrice === '' ? null : Number(form.discountedPrice),
       description: form.description.trim(),
       image: imageUrls[0] || '/placeholder.svg',
       images: imageUrls,
@@ -287,7 +290,9 @@ export function AdminPage() {
                   <div className="p-4">
                     <p className="text-xs uppercase tracking-[0.16em] text-primary">{product.category}</p>
                     <h3 className="mt-2 truncate font-serif text-xl text-foreground">{product.name}</h3>
-                    <p className="mt-1 text-sm text-muted-foreground">{product.price}</p>
+                    <p className="mt-1 text-sm text-muted-foreground">
+                      {product.discountedPrice != null ? <><span className="line-through">{product.price}</span> <span>{product.discountedPrice}</span></> : product.price}
+                    </p>
                     <div className="mt-4 flex gap-2">
                       <button
                         type="button"
@@ -332,7 +337,14 @@ export function AdminPage() {
                   {categoryOptions.map((category) => <option key={category} value={category}>{category}</option>)}
                 </select>
               </label>
-              <input name="price" value={form.price} onChange={handleFormChange} placeholder="Price" className="w-full rounded-xl border border-border bg-card px-3 py-2 text-sm text-foreground outline-none placeholder:text-muted-foreground" />
+              <label className="block text-xs text-muted-foreground">
+                Original price
+                <input name="price" type="number" min="0" step="any" value={form.price} onChange={handleFormChange} placeholder="PKR" required className="mt-1 w-full rounded-xl border border-border bg-card px-3 py-2 text-sm text-foreground outline-none placeholder:text-muted-foreground" />
+              </label>
+              <label className="block text-xs text-muted-foreground">
+                Discounted price (optional)
+                <input name="discountedPrice" type="number" min="0.01" step="any" value={form.discountedPrice} onChange={handleFormChange} placeholder="PKR" className="mt-1 w-full rounded-xl border border-border bg-card px-3 py-2 text-sm text-foreground outline-none placeholder:text-muted-foreground" />
+              </label>
               <input name="sizes" value={form.sizes} onChange={handleFormChange} placeholder="Sizes (comma-separated, optional)" className="w-full rounded-xl border border-border bg-card px-3 py-2 text-sm text-foreground outline-none placeholder:text-muted-foreground" />
               <fieldset className="rounded-xl border border-border bg-card p-3">
                 <legend className="px-1 text-sm font-medium text-foreground">Inventory quantity</legend>

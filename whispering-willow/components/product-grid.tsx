@@ -3,7 +3,7 @@
 import { ArrowLeft, ArrowRight, ShoppingBag, SlidersHorizontal } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
-import { formatPrice, isProductOutOfStock, PRODUCT_CATEGORIES, slugifyProductName, type Product } from '@/lib/products'
+import { formatPrice, getProductPrice, isProductOutOfStock, PRODUCT_CATEGORIES, slugifyProductName, type Product } from '@/lib/products'
 import { useCart } from '@/components/cart-provider'
 
 type ProductGridProps = {
@@ -42,8 +42,8 @@ export function ProductGrid({ products }: ProductGridProps) {
         if (right.created_at) return 1
         return products.indexOf(left) - products.indexOf(right)
       }
-      if (sort === 'price-low') return left.price - right.price
-      if (sort === 'price-high') return right.price - left.price
+      if (sort === 'price-low') return getProductPrice(left) - getProductPrice(right)
+      if (sort === 'price-high') return getProductPrice(right) - getProductPrice(left)
       if (sort === 'name') return left.name.localeCompare(right.name)
       return products.indexOf(left) - products.indexOf(right)
     })
@@ -163,7 +163,10 @@ export function ProductGrid({ products }: ProductGridProps) {
                                 {p.description}
                               </p>
                               <div className="mt-3 flex flex-col items-start justify-between gap-1.5 sm:flex-row sm:items-center sm:gap-2">
-                                <span className="font-serif text-sm text-foreground sm:text-base">{formatPrice(p.price)}</span>
+                                <span className="flex flex-wrap items-baseline gap-x-2 font-serif text-sm text-foreground sm:text-base">
+                                  {p.discountedPrice != null ? <span className="text-muted-foreground line-through">{formatPrice(p.price)}</span> : null}
+                                  <span>{formatPrice(getProductPrice(p))}</span>
+                                </span>
                                 {isProductOutOfStock(p) ? (
                                   <span className="w-full rounded-full bg-muted px-2 py-1.5 text-center text-[10px] tracking-wide text-muted-foreground sm:w-auto sm:px-3 sm:text-xs">Out of stock</span>
                                 ) : p.sizes?.length ? (

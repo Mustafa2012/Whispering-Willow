@@ -3,7 +3,7 @@
 import { Minus, Plus, ShoppingBag } from 'lucide-react'
 import { useState } from 'react'
 import Link from 'next/link'
-import { DEFAULT_INVENTORY_KEY, formatPrice, isProductOutOfStock, slugifyProductName, type Product } from '@/lib/products'
+import { DEFAULT_INVENTORY_KEY, formatPrice, getProductPrice, isProductOutOfStock, slugifyProductName, type Product } from '@/lib/products'
 import { useCart } from '@/components/cart-provider'
 
 type ProductDetailProps = {
@@ -78,7 +78,10 @@ export function ProductDetail({ product, bestSellerProducts }: ProductDetailProp
               <p className="text-sm uppercase tracking-[0.18em] text-primary">{product.category}</p>
             </div>
             <h1 className="mt-3 max-w-3xl font-serif text-4xl leading-tight text-foreground sm:text-5xl">{product.name}</h1>
-            <p className="mt-4 text-2xl text-foreground">{formatPrice(product.price)}</p>
+            <p className="mt-4 flex items-baseline gap-3 text-2xl text-foreground">
+              {product.discountedPrice != null ? <span className="text-muted-foreground line-through">{formatPrice(product.price)}</span> : null}
+              <span>{formatPrice(getProductPrice(product))}</span>
+            </p>
             <p className="mt-7 flex items-center gap-2 text-sm text-muted-foreground">
               <span aria-hidden="true" className={`h-2.5 w-2.5 rounded-full ${product.isActive === false || selectedOutOfStock ? 'bg-destructive' : 'bg-emerald-500'}`} />
               {availability}
@@ -138,7 +141,7 @@ export function ProductDetail({ product, bestSellerProducts }: ProductDetailProp
                       <img src={bestSeller.image || '/placeholder.svg'} alt={bestSeller.name} className="aspect-square w-full object-cover" />
                       <div className="p-2">
                         <span className="block truncate font-serif text-sm text-foreground">{bestSeller.name}</span>
-                        <span className="mt-1 block text-xs text-muted-foreground">{formatPrice(bestSeller.price)}</span>
+                        <span className="mt-1 block text-xs text-muted-foreground">{formatPrice(getProductPrice(bestSeller))}</span>
                       </div>
                     </Link>
                   ))}

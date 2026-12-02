@@ -6,6 +6,7 @@ create table if not exists products (
   name text not null unique,
   category text not null,
   price numeric not null default 0,
+  discounted_price numeric,
   description text not null default '',
   image text not null default '/placeholder.svg',
   images text[] default '{}',
@@ -15,6 +16,7 @@ create table if not exists products (
 );
 
 alter table products add column if not exists is_active boolean not null default true;
+alter table products add column if not exists discounted_price numeric;
 alter table products add column if not exists images text[] default '{}';
 alter table products add column if not exists is_best_seller boolean not null default false;
 alter table products add column if not exists inventory jsonb not null default '{}'::jsonb;

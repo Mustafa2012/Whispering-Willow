@@ -25,8 +25,10 @@ export async function getProducts(): Promise<Product[]> {
   let hasImagesColumn = true
   let hasBestSellerColumn = true
   let hasInventoryColumn = true
+  let hasDiscountedPriceColumn = true
   const fetchProducts = () => {
     const columns = ['id', 'name', 'category', 'price', 'description', 'image', 'is_active', 'created_at']
+    if (hasDiscountedPriceColumn) columns.push('discounted_price')
     if (hasImagesColumn) columns.push('images')
     if (hasSizesColumn) columns.push('sizes')
     if (hasBestSellerColumn) columns.push('is_best_seller')
@@ -44,7 +46,8 @@ export async function getProducts(): Promise<Product[]> {
     const missingImages: boolean = hasImagesColumn && /\bimages\b/i.test(errorBody)
     const missingBestSeller: boolean = hasBestSellerColumn && /\bis_best_seller\b/i.test(errorBody)
     const missingInventory: boolean = hasInventoryColumn && /\binventory\b/i.test(errorBody)
-    if (!missingSizes && !missingImages && !missingBestSeller && !missingInventory) {
+    const missingDiscountedPrice: boolean = hasDiscountedPriceColumn && /\bdiscounted_price\b/i.test(errorBody)
+    if (!missingSizes && !missingImages && !missingBestSeller && !missingInventory && !missingDiscountedPrice) {
       if (/does not exist|relation .*products|not found/i.test(errorBody)) {
         return defaultProducts
       }
@@ -54,17 +57,19 @@ export async function getProducts(): Promise<Product[]> {
     hasImagesColumn = hasImagesColumn && !missingImages
     hasBestSellerColumn = hasBestSellerColumn && !missingBestSeller
     hasInventoryColumn = hasInventoryColumn && !missingInventory
+    hasDiscountedPriceColumn = hasDiscountedPriceColumn && !missingDiscountedPrice
     response = await fetchProducts()
   }
 
   if (!response.ok) throw new Error(`Supabase products request failed with status ${response.status}.`)
 
-  type ProductRow = Product & { is_active?: boolean; is_best_seller?: boolean }
+  type ProductRow = Product & { is_active?: boolean; is_best_seller?: boolean; discounted_price?: number | null }
   const normalizeRows = (rows: ProductRow[]): Product[] =>
-    rows.map(({ is_active, is_best_seller, ...product }) => {
+    rows.map(({ is_active, is_best_seller, discounted_price, ...product }) => {
       const images = hasImagesColumn && product.images?.length ? product.images : [product.image || '/placeholder.svg']
       return {
         ...product,
+        discountedPrice: hasDiscountedPriceColumn ? discounted_price ?? null : null,
         image: images[0],
         images,
         sizes: hasSizesColumn && product.sizes?.length ? product.sizes : product.category === 'Rings' ? ['6', '7', '8'] : [],
@@ -114,8 +119,8 @@ export async function getProducts(): Promise<Product[]> {
 }
 
 function toProductRow(product: Product) {
-  const { isBestSeller, ...fields } = product
-  return { ...fields, is_best_seller: isBestSeller ?? false }
+  const { isBestSeller, discountedPrice, ...fields } = product
+  return { ...fields, discounted_price: discountedPrice ?? null, is_best_seller: isBestSeller ?? false }
 }
 
 export async function createProduct(product: Product) {

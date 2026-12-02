@@ -1,7 +1,7 @@
 'use client'
 
 import { Minus, Plus, Trash2 } from 'lucide-react'
-import { formatPrice } from '@/lib/products'
+import { formatPrice, getProductPrice } from '@/lib/products'
 import { getCartItemKey, useCart } from '@/components/cart-provider'
 
 export default function CartPage() {
@@ -34,7 +34,7 @@ export default function CartPage() {
                   <h2 className="mt-1 font-serif text-2xl text-foreground">{item.name}</h2>
                   {item.isBestSeller ? <span className="mt-2 inline-flex rounded-full bg-primary px-3 py-1 text-[10px] font-medium uppercase tracking-wide text-primary-foreground">Best seller</span> : null}
                   {item.selectedSize ? <p className="mt-1 text-sm text-muted-foreground">Size {item.selectedSize}</p> : null}
-                  <p className="mt-1 text-sm text-muted-foreground">{formatPrice(item.price)} each</p>
+                  <p className="mt-1 text-sm text-muted-foreground">{formatPrice(getProductPrice(item))} each</p>
                   <div className="mt-3 flex items-center gap-2">
                     <button type="button" aria-label={`Decrease ${item.name} quantity`} onClick={() => updateQuantity(getCartItemKey(item), item.quantity - 1)} className="rounded-full border border-border p-2 text-foreground hover:bg-secondary"><Minus className="h-4 w-4" /></button>
                     <span className="min-w-6 text-center text-sm">{item.quantity}</span>
@@ -42,7 +42,7 @@ export default function CartPage() {
                     <button type="button" onClick={() => removeItem(getCartItemKey(item))} className="ml-2 inline-flex items-center gap-1 text-sm text-destructive hover:underline"><Trash2 className="h-4 w-4" />Remove</button>
                   </div>
                 </div>
-                <strong className="text-sm text-foreground">{formatPrice(item.price * item.quantity)}</strong>
+                <strong className="text-sm text-foreground">{formatPrice(getProductPrice(item) * item.quantity)}</strong>
               </article>
             ))}
           </section>

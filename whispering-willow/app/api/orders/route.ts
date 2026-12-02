@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import { DEFAULT_INVENTORY_KEY } from '@/lib/products'
+import { DEFAULT_INVENTORY_KEY, getProductPrice } from '@/lib/products'
 import { getProducts, isProductDatabaseConfigured } from '@/lib/products-server'
 import { getCustomerSession } from '@/lib/customer-auth'
 import { calculateOrderTotal, ORDER_DISCOUNT } from '@/lib/order-pricing'
@@ -99,7 +99,8 @@ export async function POST(request: Request) {
       if (product.inventory && (product.inventory[inventoryKey] ?? 0) < quantity) {
         throw new Error(`${product.name}${item.selectedSize ? ` (size ${item.selectedSize})` : ''} is out of stock or has insufficient quantity.`)
       }
-      return { product_id: product.id, name: product.name, price: product.price, quantity, selected_size: item.selectedSize || null, total: product.price * quantity }
+      const price = getProductPrice(product)
+      return { product_id: product.id, name: product.name, price, quantity, selected_size: item.selectedSize || null, total: price * quantity }
     })
     const subtotal = orderItems.reduce((sum, item) => sum + item.total, 0)
     const deliveryCharge = calculateShippingCharge(subtotal, shippingSettings)
