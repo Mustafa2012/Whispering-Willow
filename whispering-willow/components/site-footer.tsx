@@ -14,9 +14,6 @@ export function SiteFooter() {
               <Image src="/whispering-willow-logo.png" alt="" width={58} height={58} className="h-14 w-14 rounded-full object-cover" />
               <span className="font-serif text-2xl text-primary-foreground">Whispering Willow</span>
             </a>
-            <p className="mt-5 max-w-md text-sm leading-relaxed text-primary-foreground/75">
-              Minimal, hypoallergenic, tarnish-resistant jewelry designed to be worn every day.
-            </p>
             <div className="mt-5 flex flex-wrap items-start gap-3 text-primary-foreground/80">
               <a href={`tel:${CONTACT_PHONE}`} aria-label={`Call ${FORMATTED_CONTACT_PHONE}`} title={FORMATTED_CONTACT_PHONE} className="inline-flex h-10 w-10 items-center justify-center border border-primary-foreground/25 transition-colors hover:border-primary-foreground hover:text-primary-foreground">
                 <Phone className="h-4 w-4" />
