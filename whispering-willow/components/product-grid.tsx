@@ -10,6 +10,58 @@ type ProductGridProps = {
   products: Product[]
 }
 
+type ProductCardProps = {
+  product: Product
+  added: boolean
+  onAdd: () => void
+  widthClassName: string
+}
+
+function ProductCard({ product, added, onAdd, widthClassName }: ProductCardProps) {
+  return (
+    <article
+      className={`group flex min-w-0 flex-col overflow-hidden rounded-xl border border-border/70 bg-card text-left shadow-sm ${widthClassName}`}
+    >
+      <Link href={`/products/${slugifyProductName(product.name)}`} aria-label={`View ${product.name}`} className="relative aspect-[4/3] w-full overflow-hidden">
+        <img
+          src={product.image || '/placeholder.svg'}
+          alt={product.name}
+          className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
+        />
+        {product.isBestSeller ? <span className="absolute left-3 top-3 rounded-full bg-primary px-3 py-1 text-[10px] font-medium uppercase tracking-wide text-primary-foreground">Best seller</span> : null}
+        {isProductOutOfStock(product) ? <span className="absolute right-3 top-3 rounded-full bg-primary px-3 py-1 text-[10px] font-medium uppercase tracking-wide text-primary-foreground">Out of stock</span> : null}
+      </Link>
+      <div className="flex flex-1 flex-col p-3 sm:p-4">
+        <span className="truncate text-[10px] uppercase tracking-[0.16em] text-primary sm:text-xs">
+          {product.category}
+        </span>
+        <h4 className="mt-1.5 line-clamp-2 font-serif text-base leading-tight text-foreground sm:text-lg">
+          <Link href={`/products/${slugifyProductName(product.name)}`} className="hover:text-primary">{product.name}</Link>
+        </h4>
+        <p className="mt-1.5 line-clamp-2 flex-1 text-[11px] leading-snug text-muted-foreground sm:text-xs">
+          {product.description}
+        </p>
+        <div className="mt-3 flex flex-col items-start justify-between gap-1.5 sm:flex-row sm:items-center sm:gap-2">
+          <span className="flex flex-wrap items-baseline gap-x-2 font-serif text-sm text-foreground sm:text-base">
+            {product.discountedPrice != null ? <span className="text-muted-foreground line-through">{formatPrice(product.price)}</span> : null}
+            <span>{formatPrice(getProductPrice(product))}</span>
+          </span>
+          {isProductOutOfStock(product) ? (
+            <span className="w-full rounded-full bg-muted px-2 py-1.5 text-center text-[10px] tracking-wide text-muted-foreground sm:w-auto sm:px-3 sm:text-xs">Out of stock</span>
+          ) : product.sizes?.length ? (
+            <Link href={`/products/${slugifyProductName(product.name)}`} className="w-full rounded-full bg-primary px-2 py-1.5 text-center text-[10px] tracking-wide text-primary-foreground transition-opacity hover:opacity-90 sm:w-auto sm:px-3 sm:text-xs">Choose size</Link>
+          ) : (
+            <button type="button" onClick={onAdd} className={`relative w-full overflow-hidden rounded-full px-2 py-1.5 text-[10px] tracking-wide transition-colors sm:w-auto sm:px-3 sm:py-1.5 sm:text-xs ${added ? 'bg-card text-card-foreground' : 'bg-primary text-primary-foreground hover:opacity-90'}`}>
+              <span className={added ? 'opacity-0' : 'opacity-100'}>Add to cart</span>
+              {added ? <span className="absolute inset-0 flex items-center justify-center bg-card text-card-foreground">Added</span> : null}
+            </button>
+          )}
+        </div>
+      </div>
+    </article>
+  )
+}
+
 export function ProductGrid({ products }: ProductGridProps) {
   const { addItem } = useCart()
   const [category, setCategory] = useState('All')
@@ -48,6 +100,7 @@ export function ProductGrid({ products }: ProductGridProps) {
       return products.indexOf(left) - products.indexOf(right)
     })
   }, [category, products, sort])
+  const bestSellers = products.filter((product) => product.isActive !== false && product.isBestSeller)
 
   const handleAddToCart = (product: Product) => {
     addItem(product)
@@ -59,6 +112,27 @@ export function ProductGrid({ products }: ProductGridProps) {
   return (
     <section id="shop" className="bg-secondary/30">
       <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 md:py-16">
+        {bestSellers.length > 0 ? (
+          <section aria-labelledby="best-sellers-heading" className="mb-12">
+            <div className="mb-5 flex items-center justify-between border-b border-border/70 pb-3">
+              <h2 id="best-sellers-heading" className="font-serif text-3xl text-foreground">
+                Best Sellers
+              </h2>
+              <span className="text-sm text-muted-foreground">{bestSellers.length} pieces</span>
+            </div>
+            <div className="hide-scrollbar flex snap-x snap-mandatory gap-3 overflow-x-auto overscroll-x-contain pb-3 sm:gap-4">
+              {bestSellers.map((product) => (
+                <ProductCard
+                  key={product.id ?? product.name}
+                  product={product}
+                  added={addedProductName === product.name}
+                  onAdd={() => handleAddToCart(product)}
+                  widthClassName="w-[calc((100%-0.75rem)/2)] shrink-0 snap-start sm:w-[calc((100%-2rem)/3)] xl:w-[calc((100%-3rem)/4)]"
+                />
+              ))}
+            </div>
+          </section>
+        ) : null}
         <div className="mb-6 flex flex-wrap items-center justify-between gap-3 border-y border-border/70 py-3">
           <div className="flex min-w-0 items-center gap-4">
             <button type="button" onClick={() => setFiltersOpen((open) => !open)} aria-expanded={filtersOpen} className="inline-flex items-center gap-2 text-sm text-foreground hover:text-primary">
@@ -129,48 +203,14 @@ export function ProductGrid({ products }: ProductGridProps) {
                         </div>
                       </div>
                       <div className={category === 'All' ? 'hide-scrollbar flex snap-x snap-mandatory gap-3 overflow-x-auto overscroll-x-contain pb-3 sm:gap-4' : 'grid grid-cols-2 justify-items-center gap-3 sm:grid-cols-3 sm:gap-4 xl:grid-cols-4 xl:gap-5'}>
-                        {categoryProducts.map((p) => (
-                          <article
-                            key={p.id ?? p.name}
-                            className={`group flex min-w-0 flex-col overflow-hidden rounded-xl border border-border/70 bg-card text-left shadow-sm ${category === 'All' ? 'w-[calc((100%-0.75rem)/2)] shrink-0 snap-start sm:w-[calc((100%-2rem)/3)] xl:w-[calc((100%-3rem)/4)]' : 'w-full'}`}
-                          >
-                            <Link href={`/products/${slugifyProductName(p.name)}`} aria-label={`View ${p.name}`} className="relative aspect-[4/3] w-full overflow-hidden">
-                              <img
-                                src={p.image || '/placeholder.svg'}
-                                alt={p.name}
-                                className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
-                              />
-                              {p.isBestSeller ? <span className="absolute left-3 top-3 rounded-full bg-primary px-3 py-1 text-[10px] font-medium uppercase tracking-wide text-primary-foreground">Best seller</span> : null}
-                              {isProductOutOfStock(p) ? <span className="absolute right-3 top-3 rounded-full bg-primary px-3 py-1 text-[10px] font-medium uppercase tracking-wide text-primary-foreground">Out of stock</span> : null}
-                            </Link>
-                            <div className="flex flex-1 flex-col p-3 sm:p-4">
-                              <span className="truncate text-[10px] uppercase tracking-[0.16em] text-primary sm:text-xs">
-                                {p.category}
-                              </span>
-                              <h4 className="mt-1.5 line-clamp-2 font-serif text-base leading-tight text-foreground sm:text-lg">
-                                <Link href={`/products/${slugifyProductName(p.name)}`} className="hover:text-primary">{p.name}</Link>
-                              </h4>
-                              <p className="mt-1.5 line-clamp-2 flex-1 text-[11px] leading-snug text-muted-foreground sm:text-xs">
-                                {p.description}
-                              </p>
-                              <div className="mt-3 flex flex-col items-start justify-between gap-1.5 sm:flex-row sm:items-center sm:gap-2">
-                                <span className="flex flex-wrap items-baseline gap-x-2 font-serif text-sm text-foreground sm:text-base">
-                                  {p.discountedPrice != null ? <span className="text-muted-foreground line-through">{formatPrice(p.price)}</span> : null}
-                                  <span>{formatPrice(getProductPrice(p))}</span>
-                                </span>
-                                {isProductOutOfStock(p) ? (
-                                  <span className="w-full rounded-full bg-muted px-2 py-1.5 text-center text-[10px] tracking-wide text-muted-foreground sm:w-auto sm:px-3 sm:text-xs">Out of stock</span>
-                                ) : p.sizes?.length ? (
-                                  <Link href={`/products/${slugifyProductName(p.name)}`} className="w-full rounded-full bg-primary px-2 py-1.5 text-center text-[10px] tracking-wide text-primary-foreground transition-opacity hover:opacity-90 sm:w-auto sm:px-3 sm:text-xs">Choose size</Link>
-                                ) : (
-                                  <button type="button" onClick={() => handleAddToCart(p)} className={`relative w-full overflow-hidden rounded-full px-2 py-1.5 text-[10px] tracking-wide transition-colors sm:w-auto sm:px-3 sm:py-1.5 sm:text-xs ${addedProductName === p.name ? 'bg-card text-card-foreground' : 'bg-primary text-primary-foreground hover:opacity-90'}`}>
-                                    <span className={addedProductName === p.name ? 'opacity-0' : 'opacity-100'}>Add to cart</span>
-                                    {addedProductName === p.name ? <span className="absolute inset-0 flex items-center justify-center bg-card text-card-foreground">Added</span> : null}
-                                  </button>
-                                )}
-                              </div>
-                            </div>
-                          </article>
+                        {categoryProducts.map((product) => (
+                          <ProductCard
+                            key={product.id ?? product.name}
+                            product={product}
+                            added={addedProductName === product.name}
+                            onAdd={() => handleAddToCart(product)}
+                            widthClassName={category === 'All' ? 'w-[calc((100%-0.75rem)/2)] shrink-0 snap-start sm:w-[calc((100%-2rem)/3)] xl:w-[calc((100%-3rem)/4)]' : 'w-full'}
+                          />
                         ))}
                       </div>
                     </section>

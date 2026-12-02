@@ -2,7 +2,7 @@
 
 import { ArrowLeft, ArrowRight } from 'lucide-react'
 import { useRef } from 'react'
-import { PRODUCT_CATEGORIES, slugifyProductName, type Product } from '@/lib/products'
+import { PRODUCT_CATEGORIES, type Product } from '@/lib/products'
 
 type CategoryCarouselProps = {
   products: Product[]
@@ -10,7 +10,6 @@ type CategoryCarouselProps = {
 
 export function CategoryCarousel({ products }: CategoryCarouselProps) {
   const carouselRef = useRef<HTMLDivElement>(null)
-  const bestSellers = products.filter((product) => product.isActive !== false && product.isBestSeller)
   const categories = [
     ...PRODUCT_CATEGORIES.filter((category) => products.some((product) => product.isActive !== false && product.category === category)),
     ...Array.from(new Set(products
@@ -36,35 +35,8 @@ export function CategoryCarousel({ products }: CategoryCarouselProps) {
   }
 
   return (
-    <section aria-label="Shop best sellers and categories" className="bg-background py-8 sm:py-12">
+    <section aria-label="Shop by category" className="bg-background py-8 sm:py-12">
       <div className="mx-auto max-w-7xl px-4 sm:px-6">
-        {bestSellers.length ? (
-          <div className="mb-10 sm:mb-12">
-            <h2 className="mb-4 font-serif text-2xl text-foreground sm:mb-5 sm:text-3xl">
-              Best Sellers
-            </h2>
-            <div className="hide-scrollbar flex snap-x snap-mandatory gap-3 overflow-x-auto pb-2 sm:gap-4">
-              {bestSellers.map((product) => (
-                <a
-                  key={product.id ?? product.name}
-                  href={`/products/${slugifyProductName(product.name)}`}
-                  className="group relative aspect-square w-[38vw] max-w-[180px] shrink-0 snap-start overflow-hidden rounded-xl bg-secondary sm:w-[calc((100%-3rem)/4)] sm:max-w-none lg:w-[calc((100%-5rem)/6)]"
-                >
-                  <img
-                    src={product.image || '/placeholder.svg'}
-                    alt={product.name}
-                    loading="lazy"
-                    className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
-                  />
-                  <span className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent" aria-hidden="true" />
-                  <span className="absolute inset-x-3 bottom-3 line-clamp-2 font-serif text-base text-white drop-shadow sm:text-lg">
-                    {product.name}
-                  </span>
-                </a>
-              ))}
-            </div>
-          </div>
-        ) : null}
         <div className="relative">
           <div
             ref={carouselRef}
