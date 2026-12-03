@@ -23,6 +23,26 @@ type SiteHeaderProps = {
   freeShippingThreshold: number
 }
 
+function AnnouncementMarquee({ message }: { message: string }) {
+  const [visibleMessage, setVisibleMessage] = useState(message)
+
+  useEffect(() => {
+    setVisibleMessage(message)
+    const characters = Array.from(message)
+    if (!characters.length || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+
+    let offset = 0
+    const timer = window.setInterval(() => {
+      offset = (offset + 1) % characters.length
+      setVisibleMessage(characters.slice(offset).concat(characters.slice(0, offset)).join(''))
+    }, 100)
+
+    return () => window.clearInterval(timer)
+  }, [message])
+
+  return <span aria-hidden="true" className="whitespace-nowrap font-medium">{visibleMessage}</span>
+}
+
 export function SiteHeader({ announcementBarEnabled, freeShippingEnabled, freeShippingThreshold }: SiteHeaderProps) {
   const [open, setOpen] = useState(false)
   const [cartOpen, setCartOpen] = useState(false)
@@ -63,17 +83,13 @@ export function SiteHeader({ announcementBarEnabled, freeShippingEnabled, freeSh
         <div className="bg-primary text-primary-foreground">
           <div className="mx-auto flex max-w-7xl flex-col items-center gap-2 px-3 py-2.5 text-xs tracking-wide sm:flex-row sm:justify-between sm:gap-4 sm:px-6 sm:py-3 sm:text-sm">
             <div
+              role="img"
               className="w-full overflow-hidden sm:min-w-0 sm:flex-1"
               aria-label={`${freeShippingEnabled ? `Free delivery on orders over ${formatPrice(freeShippingThreshold)}` : 'Delivery available nationwide'}. Cash on Delivery available.`}
             >
-              <div className="announcement-marquee flex w-max shrink-0 whitespace-nowrap">
-                <span className="shrink-0 font-medium">
-                  {freeShippingEnabled ? `Free delivery on orders over ${formatPrice(freeShippingThreshold)}` : 'Delivery available nationwide'} · Cash on Delivery available ·{' '}
-                </span>
-                <span className="shrink-0 font-medium" aria-hidden="true">
-                  {freeShippingEnabled ? `Free delivery on orders over ${formatPrice(freeShippingThreshold)}` : 'Delivery available nationwide'} · Cash on Delivery available ·{' '}
-                </span>
-              </div>
+              <AnnouncementMarquee
+                message={`${freeShippingEnabled ? `Free delivery on orders over ${formatPrice(freeShippingThreshold)}` : 'Delivery available nationwide'} · Cash on Delivery available`}
+              />
             </div>
             <div className="flex shrink-0 items-center justify-center gap-4 whitespace-nowrap">
               <a href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer" aria-label={`WhatsApp ${FORMATTED_CONTACT_PHONE}`} title={`WhatsApp ${FORMATTED_CONTACT_PHONE}`} className="inline-flex items-center justify-center transition-opacity hover:opacity-75">
