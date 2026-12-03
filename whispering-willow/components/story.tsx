@@ -6,9 +6,9 @@ export function Story() {
       <div className="grid items-center gap-12 md:grid-cols-2">
         <div>
           <span className="text-xs uppercase tracking-[0.25em] text-primary">Our story</span>
-          <h2 className="mt-3 font-serif text-4xl leading-tight tracking-tight text-balance text-foreground md:text-5xl">
+          <h1 className="mt-3 font-serif text-4xl leading-tight tracking-tight text-balance text-foreground md:text-5xl">
             Jewellery that whispers your story, and never fades.
-          </h2>
+          </h1>
           <div className="mt-6 space-y-5 text-lg leading-relaxed text-foreground/80 text-pretty">
             <p>
               Whispering Willow started with a frustration we think every girl

@@ -11,6 +11,7 @@ import { FORMATTED_CONTACT_PHONE, WHATSAPP_URL } from '@/lib/contact-details'
 
 const links = [
   { label: 'Shop', href: '/#shop' },
+  { label: 'Our Story', href: '/our-story' },
   { label: 'FAQ', href: '/faq' },
   { label: 'Returns & exchanges', href: '/return-policy' },
   { label: 'My orders', href: '/orders' },
@@ -66,13 +67,11 @@ export function SiteHeader({ announcementBarEnabled, freeShippingEnabled, freeSh
               aria-label={`${freeShippingEnabled ? `Free delivery on orders over ${formatPrice(freeShippingThreshold)}` : 'Delivery available nationwide'}. Cash on Delivery available.`}
             >
               <div className="announcement-marquee flex w-max shrink-0 whitespace-nowrap">
-                <span className="flex shrink-0 items-center gap-12 px-8 font-medium">
-                  <span>{freeShippingEnabled ? `Free delivery on orders over ${formatPrice(freeShippingThreshold)}` : 'Delivery available nationwide'}</span>
-                  <span>Cash on Delivery available</span>
+                <span className="shrink-0 font-medium">
+                  {freeShippingEnabled ? `Free delivery on orders over ${formatPrice(freeShippingThreshold)}` : 'Delivery available nationwide'} · Cash on Delivery available ·{' '}
                 </span>
-                <span className="flex shrink-0 items-center gap-12 px-8 font-medium" aria-hidden="true">
-                  <span>{freeShippingEnabled ? `Free delivery on orders over ${formatPrice(freeShippingThreshold)}` : 'Delivery available nationwide'}</span>
-                  <span>Cash on Delivery available</span>
+                <span className="shrink-0 font-medium" aria-hidden="true">
+                  {freeShippingEnabled ? `Free delivery on orders over ${formatPrice(freeShippingThreshold)}` : 'Delivery available nationwide'} · Cash on Delivery available ·{' '}
                 </span>
               </div>
             </div>

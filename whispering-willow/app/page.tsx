@@ -4,7 +4,6 @@ import { SiteFooter } from '@/components/site-footer'
 import { StoreReviews } from '@/components/store-reviews'
 import { BannerCarousel } from '@/components/banner-carousel'
 import { CategoryCarousel } from '@/components/category-carousel'
-import { Story } from '@/components/story'
 import { getProducts } from '@/lib/products-server'
 import { getPublishedReviews } from '@/lib/reviews-server'
 import { getShippingSettings } from '@/lib/shipping-settings-server'
@@ -27,7 +26,6 @@ export default async function Page() {
         <BannerCarousel />
         <CategoryCarousel products={products} />
         <ProductGrid products={products} />
-        <Story />
         <StoreReviews reviews={reviews} />
       </main>
       <SiteFooter />
