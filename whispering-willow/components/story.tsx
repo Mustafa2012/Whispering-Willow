@@ -1,4 +1,7 @@
 import Image from 'next/image'
+import { AtSign, Mail, MessageCircle } from 'lucide-react'
+import { INSTAGRAM_URL } from '@/lib/products'
+import { CONTACT_EMAIL, WHATSAPP_URL } from '@/lib/contact-details'
 
 export function Story() {
   return (
@@ -48,6 +51,36 @@ export function Story() {
           />
         </div>
       </div>
+
+      <section className="mt-16 bg-secondary/30 px-6 py-12 text-center md:mt-24 md:px-10 md:py-16">
+        <p className="text-xs uppercase tracking-[0.3em] text-primary">A little help?</p>
+        <h2 className="mt-6 font-serif text-4xl leading-tight tracking-tight text-foreground text-balance md:text-5xl">
+          We&apos;re just a message away.
+        </h2>
+        <p className="mx-auto mt-6 max-w-3xl text-lg leading-relaxed text-foreground/80 text-pretty md:text-xl">
+          Reach out and we&apos;ll help you find the right piece for your everyday collection.
+        </p>
+        <div className="mt-8 flex flex-wrap justify-center gap-3">
+          <a href={INSTAGRAM_URL} target="_blank" rel="noopener noreferrer" className="inline-flex min-w-56 items-center justify-center gap-3 bg-[#a8b7a1] px-6 py-5 text-xs uppercase tracking-[0.2em] text-[#1f2a25] transition-colors hover:bg-[#90a18b]">
+            <AtSign className="h-4 w-4" />
+            Instagram
+          </a>
+          <a href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer" className="inline-flex min-w-56 items-center justify-center gap-3 bg-[#a8b7a1] px-6 py-5 text-xs uppercase tracking-[0.2em] text-[#1f2a25] transition-colors hover:bg-[#90a18b]">
+            <MessageCircle className="h-4 w-4" />
+            WhatsApp
+          </a>
+          <a href={`mailto:${CONTACT_EMAIL}`} className="inline-flex min-w-56 items-center justify-center gap-3 bg-[#a8b7a1] px-6 py-5 text-xs uppercase tracking-[0.2em] text-[#1f2a25] transition-colors hover:bg-[#90a18b]">
+            <Mail className="h-4 w-4" />
+            Email us
+          </a>
+        </div>
+        <p className="mt-8 text-sm text-foreground/70">
+          Need help with an order?{' '}
+          <a href="/return-policy" className="font-medium text-foreground underline underline-offset-4">
+            Read our exchange &amp; return policy.
+          </a>
+        </p>
+      </section>
     </section>
   )
 }
