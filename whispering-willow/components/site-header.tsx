@@ -2,7 +2,7 @@
 
 import Image from 'next/image'
 import { useEffect, useState } from 'react'
-import { AtSign, LogOut, Menu, MessageCircle, Moon, ShoppingBag, Sun, UserRound, X } from 'lucide-react'
+import { LogOut, Menu, Moon, ShoppingBag, Sun, UserRound, X } from 'lucide-react'
 import { useCart } from '@/components/cart-provider'
 import { CartDrawer } from '@/components/cart-drawer'
 import { customerSupabase, getCustomerAuthHeaders } from '@/lib/customer-browser'
@@ -60,29 +60,32 @@ export function SiteHeader({ announcementBarEnabled, freeShippingEnabled, freeSh
     <header className="sticky top-0 z-50 border-b border-border/60 bg-background/85 backdrop-blur-md">
       {announcementBarEnabled ? (
         <div className="bg-foreground text-background">
-          <div className="mx-auto flex max-w-7xl flex-col items-center gap-1 px-3 py-1.5 text-[9px] tracking-wide sm:flex-row sm:justify-between sm:gap-4 sm:px-6 sm:text-[10px]">
+          <div className="mx-auto flex max-w-7xl flex-col items-center gap-2 px-3 py-2.5 text-xs tracking-wide sm:flex-row sm:justify-between sm:gap-4 sm:px-6 sm:py-3 sm:text-sm">
             <div
               className="w-full overflow-hidden sm:min-w-0 sm:flex-1"
               aria-label={freeShippingEnabled ? `Free delivery on orders over ${formatPrice(freeShippingThreshold)}` : 'Delivery available nationwide'}
             >
               <div className="announcement-marquee flex w-max whitespace-nowrap">
-                <span className="px-8">
-                  {freeShippingEnabled ? `Free delivery on orders over ${formatPrice(freeShippingThreshold)}` : 'Delivery available nationwide'}
+                <span className="px-8 font-medium">
+                  {freeShippingEnabled ? `Free delivery on orders over ${formatPrice(freeShippingThreshold)}` : 'Delivery available nationwide'} · Cash on Delivery
                 </span>
-                <span className="px-8" aria-hidden="true">
-                  {freeShippingEnabled ? `Free delivery on orders over ${formatPrice(freeShippingThreshold)}` : 'Delivery available nationwide'}
+                <span className="px-8 font-medium" aria-hidden="true">
+                  {freeShippingEnabled ? `Free delivery on orders over ${formatPrice(freeShippingThreshold)}` : 'Delivery available nationwide'} · Cash on Delivery
                 </span>
               </div>
             </div>
-            <div className="flex shrink-0 items-center justify-center gap-2.5 whitespace-nowrap sm:gap-4">
-              <span>Cash on Delivery</span>
-              <a href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer" aria-label={`WhatsApp ${FORMATTED_CONTACT_PHONE}`} className="inline-flex items-center gap-1 hover:opacity-80">
-                <MessageCircle className="h-3 w-3" aria-hidden="true" />
-                <span>{FORMATTED_CONTACT_PHONE}</span>
+            <div className="flex shrink-0 items-center justify-center gap-4 whitespace-nowrap">
+              <a href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer" aria-label={`WhatsApp ${FORMATTED_CONTACT_PHONE}`} title={`WhatsApp ${FORMATTED_CONTACT_PHONE}`} className="inline-flex items-center justify-center transition-opacity hover:opacity-75">
+                <svg viewBox="0 0 32 32" className="h-5 w-5 sm:h-6 sm:w-6" fill="currentColor" aria-hidden="true">
+                  <path d="M16.04 2.67A13.25 13.25 0 0 0 4.68 22.75L2.9 29.24l6.64-1.74A13.26 13.26 0 1 0 16.04 2.67Zm0 24.1c-2.02 0-4-.54-5.73-1.56l-.41-.24-3.94 1.03 1.05-3.84-.27-.42a10.83 10.83 0 1 1 9.3 5.03Zm5.94-8.1c-.32-.16-1.9-.94-2.2-1.04-.3-.11-.52-.16-.73.16-.22.33-.84 1.04-1.03 1.25-.19.22-.38.24-.7.08-.33-.16-1.38-.51-2.62-1.62-.97-.87-1.63-1.94-1.82-2.27-.19-.32-.02-.5.14-.66.15-.14.33-.38.49-.57.16-.19.22-.32.33-.54.1-.21.05-.4-.03-.56-.08-.16-.73-1.76-1-2.42-.26-.63-.53-.54-.73-.55h-.62c-.22 0-.57.08-.87.4-.3.33-1.14 1.12-1.14 2.71s1.17 3.14 1.33 3.36c.16.21 2.3 3.51 5.57 4.92.78.34 1.39.55 1.86.7.78.25 1.49.22 2.05.13.63-.1 1.9-.78 2.17-1.54.27-.75.27-1.4.19-1.54-.08-.13-.3-.21-.62-.37Z" />
+                </svg>
               </a>
-              <a href={INSTAGRAM_URL} target="_blank" rel="noopener noreferrer" aria-label={`Instagram @${INSTAGRAM_HANDLE}`} className="inline-flex items-center gap-1 hover:opacity-80">
-                <AtSign className="h-3 w-3" aria-hidden="true" />
-                <span>{INSTAGRAM_HANDLE}</span>
+              <a href={INSTAGRAM_URL} target="_blank" rel="noopener noreferrer" aria-label={`Instagram @${INSTAGRAM_HANDLE}`} title={`Instagram @${INSTAGRAM_HANDLE}`} className="inline-flex items-center justify-center transition-opacity hover:opacity-75">
+                <svg viewBox="0 0 24 24" className="h-5 w-5 sm:h-6 sm:w-6" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+                  <rect x="3" y="3" width="18" height="18" rx="5" />
+                  <circle cx="12" cy="12" r="4" />
+                  <circle cx="17.5" cy="6.5" r="0.75" fill="currentColor" stroke="none" />
+                </svg>
               </a>
             </div>
           </div>

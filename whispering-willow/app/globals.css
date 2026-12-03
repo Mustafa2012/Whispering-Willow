@@ -138,7 +138,7 @@
 }
 
 .announcement-marquee {
-  animation: announcement-marquee 24s linear infinite;
+  animation: announcement-marquee 12s linear infinite;
 }
 
 @keyframes newsletter-backdrop-in {
