@@ -5,6 +5,7 @@ import { SiteFooter } from '@/components/site-footer'
 import { SiteHeader } from '@/components/site-header'
 import { slugifyProductName } from '@/lib/products'
 import { getProducts } from '@/lib/products-server'
+import { getShippingSettings } from '@/lib/shipping-settings-server'
 
 type ProductPageProps = {
   params: Promise<{ slug: string }>
@@ -18,13 +19,16 @@ export async function generateMetadata({ params }: ProductPageProps): Promise<Me
 
 export default async function ProductPage({ params }: ProductPageProps) {
   const { slug } = await params
-  const products = await getProducts()
+  const [products, shippingSettings] = await Promise.all([getProducts(), getShippingSettings()])
   const product = products.find((item) => slugifyProductName(item.name) === slug)
   if (!product || product.isActive === false) notFound()
 
   return (
     <>
-      <SiteHeader />
+      <SiteHeader
+        freeShippingEnabled={shippingSettings.freeShippingEnabled}
+        freeShippingThreshold={shippingSettings.freeShippingThreshold}
+      />
       <ProductDetail
         product={product}
         bestSellerProducts={products.filter((item) => item.isActive !== false && item.isBestSeller)}

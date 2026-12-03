@@ -6,13 +6,21 @@ import { BannerCarousel } from '@/components/banner-carousel'
 import { CategoryCarousel } from '@/components/category-carousel'
 import { getProducts } from '@/lib/products-server'
 import { getPublishedReviews } from '@/lib/reviews-server'
+import { getShippingSettings } from '@/lib/shipping-settings-server'
 
 export default async function Page() {
-  const [products, reviews] = await Promise.all([getProducts(), getPublishedReviews()])
+  const [products, reviews, shippingSettings] = await Promise.all([
+    getProducts(),
+    getPublishedReviews(),
+    getShippingSettings(),
+  ])
 
   return (
     <>
-      <SiteHeader />
+      <SiteHeader
+        freeShippingEnabled={shippingSettings.freeShippingEnabled}
+        freeShippingThreshold={shippingSettings.freeShippingThreshold}
+      />
       <main>
         <BannerCarousel />
         <CategoryCarousel products={products} />

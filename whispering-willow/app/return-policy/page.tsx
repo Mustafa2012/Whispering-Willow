@@ -4,6 +4,7 @@ import { SiteFooter } from '@/components/site-footer'
 import { SiteHeader } from '@/components/site-header'
 import { INSTAGRAM_URL } from '@/lib/products'
 import { CONTACT_EMAIL, WHATSAPP_URL } from '@/lib/contact-details'
+import { getShippingSettings } from '@/lib/shipping-settings-server'
 
 export const metadata: Metadata = {
   title: 'Exchange & Return Policy | Whispering Willow',
@@ -61,10 +62,15 @@ const sections = [
   },
 ]
 
-export default function ReturnPolicyPage() {
+export default async function ReturnPolicyPage() {
+  const shippingSettings = await getShippingSettings()
+
   return (
     <>
-      <SiteHeader />
+      <SiteHeader
+        freeShippingEnabled={shippingSettings.freeShippingEnabled}
+        freeShippingThreshold={shippingSettings.freeShippingThreshold}
+      />
       <main className="bg-secondary/30 text-[#2d3933]">
         <div className="mx-auto max-w-[1000px] px-6 py-16 md:px-8 md:py-24">
           <header className="border-b border-[#c8d1c4] pb-12 text-center md:pb-16">

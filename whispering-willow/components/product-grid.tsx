@@ -29,7 +29,12 @@ function ProductCard({ product, added, onAdd, widthClassName }: ProductCardProps
           className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
         />
         {product.isBestSeller ? <span className="absolute left-3 top-3 rounded-full bg-primary px-3 py-1 text-[10px] font-medium uppercase tracking-wide text-primary-foreground">Best seller</span> : null}
-        {isProductOutOfStock(product) ? <span className="absolute right-3 top-3 rounded-full bg-primary px-3 py-1 text-[10px] font-medium uppercase tracking-wide text-primary-foreground">Out of stock</span> : null}
+        {product.discountedPrice != null && product.price > 0 && product.discountedPrice < product.price ? (
+          <span className="absolute right-3 top-3 rounded-full bg-accent px-3 py-1 text-[10px] font-medium uppercase tracking-wide text-accent-foreground">
+            {Math.round((product.price - product.discountedPrice) / product.price * 100)}% off
+          </span>
+        ) : null}
+        {isProductOutOfStock(product) ? <span className="absolute right-3 top-12 rounded-full bg-primary px-3 py-1 text-[10px] font-medium uppercase tracking-wide text-primary-foreground">Out of stock</span> : null}
       </Link>
       <div className="flex flex-1 flex-col p-3 sm:p-4">
         <span className="truncate text-[10px] uppercase tracking-[0.16em] text-primary sm:text-xs">

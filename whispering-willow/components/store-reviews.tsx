@@ -1,4 +1,7 @@
+'use client'
+
 import { Star } from 'lucide-react'
+import { useState } from 'react'
 import type { StoreReview } from '@/lib/reviews'
 
 type StoreReviewsProps = {
@@ -6,6 +9,8 @@ type StoreReviewsProps = {
 }
 
 export function StoreReviews({ reviews }: StoreReviewsProps) {
+  const [reviewsOpen, setReviewsOpen] = useState(false)
+
   return (
     <section aria-labelledby="store-reviews-heading" className="border-y border-border/70 bg-background">
       <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 md:py-16">
@@ -14,10 +19,20 @@ export function StoreReviews({ reviews }: StoreReviewsProps) {
             <p className="text-xs uppercase tracking-[0.2em] text-primary">From our customers</p>
             <h2 id="store-reviews-heading" className="mt-2 font-serif text-3xl text-foreground md:text-4xl">Kind words</h2>
           </div>
-          {reviews.length ? <span className="text-sm text-muted-foreground">{reviews.length} {reviews.length === 1 ? 'review' : 'reviews'}</span> : null}
+          {reviews.length ? (
+            <button
+              type="button"
+              onClick={() => setReviewsOpen((open) => !open)}
+              aria-expanded={reviewsOpen}
+              aria-controls="store-review-list"
+              className="text-sm text-muted-foreground hover:text-foreground"
+            >
+              {reviewsOpen ? 'Hide reviews' : `Show all ${reviews.length} ${reviews.length === 1 ? 'review' : 'reviews'}`}
+            </button>
+          ) : null}
         </div>
         {reviews.length ? (
-          <div className="grid gap-x-8 gap-y-8 md:grid-cols-2 lg:grid-cols-3">
+          reviewsOpen ? <div id="store-review-list" className="grid gap-x-8 gap-y-8 md:grid-cols-2 lg:grid-cols-3">
             {reviews.map((review) => (
               <article key={review.id} className="border-l border-primary/60 pl-5">
                 <div className="flex gap-1 text-primary" aria-label={`${review.rating} out of 5 stars`}>
@@ -30,7 +45,7 @@ export function StoreReviews({ reviews }: StoreReviewsProps) {
                 <p className="mt-4 text-sm font-medium text-foreground">{review.reviewer_name}</p>
               </article>
             ))}
-          </div>
+          </div> : null
         ) : <p className="border-y border-border/70 py-6 text-sm text-muted-foreground">No customer reviews yet.</p>}
 
       </div>

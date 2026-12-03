@@ -35,7 +35,9 @@ export function SiteFooter() {
             <ul className="mt-4 space-y-3 text-sm text-primary-foreground/80">
               <li><a href="/#shop" className="hover:text-primary-foreground">Home</a></li>
               <li><a href="/#shop" className="hover:text-primary-foreground">All jewelry</a></li>
-              <li><a href="/?category=Bracelets#shop" className="hover:text-primary-foreground">Bracelets &amp; Anklets</a></li>
+              <li><a href="/?category=Accessories#shop" className="hover:text-primary-foreground">Accessories</a></li>
+              <li><a href="/?category=Anklets#shop" className="hover:text-primary-foreground">Anklets</a></li>
+              <li><a href="/?category=Bracelets#shop" className="hover:text-primary-foreground">Bracelets</a></li>
               <li><a href="/?category=Earrings#shop" className="hover:text-primary-foreground">Earrings</a></li>
               <li><a href="/?category=Necklaces#shop" className="hover:text-primary-foreground">Necklaces</a></li>
               <li><a href="/?category=Rings#shop" className="hover:text-primary-foreground">Rings</a></li>

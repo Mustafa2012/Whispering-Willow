@@ -137,6 +137,10 @@
   animation: newsletter-popup-in 400ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
+.announcement-marquee {
+  animation: announcement-marquee 24s linear infinite;
+}
+
 @keyframes newsletter-backdrop-in {
   from { opacity: 0; }
   to { opacity: 1; }
@@ -153,9 +157,14 @@
   }
 }
 
+@keyframes announcement-marquee {
+  to { transform: translateX(-50%); }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .newsletter-backdrop,
-  .newsletter-popup {
+  .newsletter-popup,
+  .announcement-marquee {
     animation: none;
   }
 }

@@ -2,10 +2,12 @@
 
 import Image from 'next/image'
 import { useEffect, useState } from 'react'
-import { LogOut, Menu, Moon, ShoppingBag, Sun, UserRound, X } from 'lucide-react'
+import { AtSign, LogOut, Menu, MessageCircle, Moon, ShoppingBag, Sun, UserRound, X } from 'lucide-react'
 import { useCart } from '@/components/cart-provider'
 import { CartDrawer } from '@/components/cart-drawer'
 import { customerSupabase, getCustomerAuthHeaders } from '@/lib/customer-browser'
+import { formatPrice, INSTAGRAM_HANDLE, INSTAGRAM_URL } from '@/lib/products'
+import { FORMATTED_CONTACT_PHONE, WHATSAPP_URL } from '@/lib/contact-details'
 
 const links = [
   { label: 'Shop', href: '/#shop' },
@@ -14,7 +16,12 @@ const links = [
   { label: 'My orders', href: '/orders' },
 ]
 
-export function SiteHeader() {
+type SiteHeaderProps = {
+  freeShippingEnabled: boolean
+  freeShippingThreshold: number
+}
+
+export function SiteHeader({ freeShippingEnabled, freeShippingThreshold }: SiteHeaderProps) {
   const [open, setOpen] = useState(false)
   const [cartOpen, setCartOpen] = useState(false)
   const { itemCount } = useCart()
@@ -50,6 +57,34 @@ export function SiteHeader() {
 
   return (
     <header className="sticky top-0 z-50 border-b border-border/60 bg-background/85 backdrop-blur-md">
+      <div className="bg-foreground text-background">
+        <div className="mx-auto flex max-w-7xl flex-col items-center gap-1 px-3 py-1.5 text-[9px] tracking-wide sm:flex-row sm:justify-between sm:gap-4 sm:px-6 sm:text-[10px]">
+          <div
+            className="w-full overflow-hidden sm:min-w-0 sm:flex-1"
+            aria-label={freeShippingEnabled ? `Free delivery on orders over ${formatPrice(freeShippingThreshold)}` : 'Delivery available nationwide'}
+          >
+            <div className="announcement-marquee flex w-max whitespace-nowrap">
+              <span className="px-8">
+                {freeShippingEnabled ? `Free delivery on orders over ${formatPrice(freeShippingThreshold)}` : 'Delivery available nationwide'}
+              </span>
+              <span className="px-8" aria-hidden="true">
+                {freeShippingEnabled ? `Free delivery on orders over ${formatPrice(freeShippingThreshold)}` : 'Delivery available nationwide'}
+              </span>
+            </div>
+          </div>
+          <div className="flex shrink-0 items-center justify-center gap-2.5 whitespace-nowrap sm:gap-4">
+            <span>Cash on Delivery</span>
+            <a href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer" aria-label={`WhatsApp ${FORMATTED_CONTACT_PHONE}`} className="inline-flex items-center gap-1 hover:opacity-80">
+              <MessageCircle className="h-3 w-3" aria-hidden="true" />
+              <span>{FORMATTED_CONTACT_PHONE}</span>
+            </a>
+            <a href={INSTAGRAM_URL} target="_blank" rel="noopener noreferrer" aria-label={`Instagram @${INSTAGRAM_HANDLE}`} className="inline-flex items-center gap-1 hover:opacity-80">
+              <AtSign className="h-3 w-3" aria-hidden="true" />
+              <span>{INSTAGRAM_HANDLE}</span>
+            </a>
+          </div>
+        </div>
+      </div>
       <div className="mx-auto grid max-w-6xl grid-cols-[1fr_auto_1fr] items-center px-6 py-3">
         <button
           type="button"
