@@ -1,4 +1,5 @@
 export type ShippingSettings = {
+  announcementBarEnabled: boolean
   deliveryCharge: number
   freeShippingEnabled: boolean
   freeShippingThreshold: number
@@ -11,6 +12,7 @@ export type ShippingSettings = {
 }
 
 export const DEFAULT_SHIPPING_SETTINGS: ShippingSettings = {
+  announcementBarEnabled: true,
   deliveryCharge: 250,
   freeShippingEnabled: true,
   freeShippingThreshold: 5000,

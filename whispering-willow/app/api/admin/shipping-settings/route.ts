@@ -45,6 +45,7 @@ export async function PATCH(request: Request) {
   }
 
   let body: {
+    announcementBarEnabled?: boolean
     deliveryCharge?: number
     freeShippingEnabled?: boolean
     freeShippingThreshold?: number
@@ -62,6 +63,7 @@ export async function PATCH(request: Request) {
   }
 
   if (
+    typeof body.announcementBarEnabled !== 'boolean' ||
     typeof body.deliveryCharge !== 'number' ||
     !Number.isFinite(body.deliveryCharge) ||
     body.deliveryCharge < 0 ||
@@ -106,6 +108,7 @@ export async function PATCH(request: Request) {
           Prefer: 'return=representation',
         },
         body: JSON.stringify({
+          announcement_bar_enabled: body.announcementBarEnabled,
           delivery_charge: body.deliveryCharge,
           free_shipping_enabled: body.freeShippingEnabled,
           free_shipping_threshold: body.freeShippingThreshold,
@@ -136,6 +139,7 @@ export async function PATCH(request: Request) {
     }
 
     return NextResponse.json({
+      announcementBarEnabled: body.announcementBarEnabled,
       deliveryCharge: body.deliveryCharge,
       freeShippingEnabled: body.freeShippingEnabled,
       freeShippingThreshold: body.freeShippingThreshold,

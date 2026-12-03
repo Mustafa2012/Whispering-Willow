@@ -282,6 +282,9 @@ alter table store_settings
   add column if not exists free_shipping_threshold numeric not null default 5000 check (free_shipping_threshold >= 0);
 
 alter table store_settings
+  add column if not exists announcement_bar_enabled boolean not null default true;
+
+alter table store_settings
   add column if not exists bank_transfer_enabled boolean not null default true;
 
 alter table store_settings

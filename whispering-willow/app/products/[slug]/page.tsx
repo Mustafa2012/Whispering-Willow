@@ -26,6 +26,7 @@ export default async function ProductPage({ params }: ProductPageProps) {
   return (
     <>
       <SiteHeader
+        announcementBarEnabled={shippingSettings.announcementBarEnabled}
         freeShippingEnabled={shippingSettings.freeShippingEnabled}
         freeShippingThreshold={shippingSettings.freeShippingThreshold}
       />

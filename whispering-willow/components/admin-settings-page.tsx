@@ -16,6 +16,7 @@ type DiscountCode = {
 }
 
 type SettingsForm = {
+  announcementBarEnabled: boolean
   deliveryCharge: string
   freeShippingEnabled: boolean
   freeShippingThreshold: string
@@ -28,6 +29,7 @@ type SettingsForm = {
 }
 
 const defaultSettings: SettingsForm = {
+  announcementBarEnabled: DEFAULT_SHIPPING_SETTINGS.announcementBarEnabled,
   deliveryCharge: String(DEFAULT_SHIPPING_SETTINGS.deliveryCharge),
   freeShippingEnabled: DEFAULT_SHIPPING_SETTINGS.freeShippingEnabled,
   freeShippingThreshold: String(DEFAULT_SHIPPING_SETTINGS.freeShippingThreshold),
@@ -97,6 +99,7 @@ export function AdminSettingsPage() {
     Promise.all([
       loadResource<ShippingSettings>('/api/admin/shipping-settings', 'Unable to load store settings.', (result) => {
         setSettings({
+          announcementBarEnabled: result.announcementBarEnabled,
           deliveryCharge: String(result.deliveryCharge),
           freeShippingEnabled: result.freeShippingEnabled,
           freeShippingThreshold: String(result.freeShippingThreshold),
@@ -134,6 +137,7 @@ export function AdminSettingsPage() {
       if (!response.ok) throw new Error((result as { error?: string }).error || 'Unable to save settings.')
       const saved = result as ShippingSettings
       setSettings({
+        announcementBarEnabled: saved.announcementBarEnabled,
         deliveryCharge: String(saved.deliveryCharge),
         freeShippingEnabled: saved.freeShippingEnabled,
         freeShippingThreshold: String(saved.freeShippingThreshold),
@@ -286,6 +290,15 @@ export function AdminSettingsPage() {
           <section className="rounded-2xl border border-border/70 bg-background p-5 md:p-7">
             <h2 className="mb-5 font-serif text-3xl text-foreground">Payment and shipping</h2>
             <form onSubmit={saveSettings} className="space-y-5">
+              <label className="flex items-center gap-3 text-sm text-foreground">
+                <input
+                  type="checkbox"
+                  checked={settings.announcementBarEnabled}
+                  onChange={(event) => setSettings((current) => ({ ...current, announcementBarEnabled: event.target.checked }))}
+                  className="h-4 w-4 accent-primary"
+                />
+                Show the announcement bar at the top of the storefront
+              </label>
               <label className="flex items-center gap-3 text-sm text-foreground">
                 <input
                   type="checkbox"

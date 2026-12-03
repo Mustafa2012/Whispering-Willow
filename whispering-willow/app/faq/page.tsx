@@ -9,6 +9,7 @@ export default async function FaqPage() {
   return (
     <>
       <SiteHeader
+        announcementBarEnabled={shippingSettings.announcementBarEnabled}
         freeShippingEnabled={shippingSettings.freeShippingEnabled}
         freeShippingThreshold={shippingSettings.freeShippingThreshold}
       />

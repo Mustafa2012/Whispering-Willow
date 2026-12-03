@@ -18,6 +18,7 @@ export default async function Page() {
   return (
     <>
       <SiteHeader
+        announcementBarEnabled={shippingSettings.announcementBarEnabled}
         freeShippingEnabled={shippingSettings.freeShippingEnabled}
         freeShippingThreshold={shippingSettings.freeShippingThreshold}
       />
