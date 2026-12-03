@@ -22,7 +22,7 @@ export function isProductOutOfStock(product: Product) {
   return stockKeys.every((key) => (product.inventory?.[key] ?? 0) <= 0)
 }
 
-export const PRODUCT_CATEGORIES = ['Accessories', 'Anklets', 'Bangles', 'Bracelets', 'Earrings', 'Necklaces', 'Rings'] as const
+export const PRODUCT_CATEGORIES = ['Bangles', 'Bracelets', 'Earrings', 'Necklaces', 'Rings', 'Anklets', 'Accessories'] as const
 
 export const products: Product[] = [
   {

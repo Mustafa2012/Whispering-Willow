@@ -139,6 +139,7 @@
 
 .announcement-marquee {
   animation: announcement-marquee 12s linear infinite;
+  will-change: transform;
 }
 
 @keyframes newsletter-backdrop-in {
@@ -158,7 +159,7 @@
 }
 
 @keyframes announcement-marquee {
-  to { transform: translateX(-50%); }
+  to { transform: translate3d(-50%, 0, 0); }
 }
 
 @media (prefers-reduced-motion: reduce) {

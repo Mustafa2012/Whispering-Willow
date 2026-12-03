@@ -10,6 +10,7 @@ type StoreReviewsProps = {
 
 export function StoreReviews({ reviews }: StoreReviewsProps) {
   const [reviewsOpen, setReviewsOpen] = useState(false)
+  const visibleReviews = reviewsOpen ? reviews : reviews.slice(0, 2)
 
   return (
     <section aria-labelledby="store-reviews-heading" className="border-y border-border/70 bg-background">
@@ -19,7 +20,7 @@ export function StoreReviews({ reviews }: StoreReviewsProps) {
             <p className="text-xs uppercase tracking-[0.2em] text-primary">From our customers</p>
             <h2 id="store-reviews-heading" className="mt-2 font-serif text-3xl text-foreground md:text-4xl">Kind words</h2>
           </div>
-          {reviews.length ? (
+          {reviews.length > 2 ? (
             <button
               type="button"
               onClick={() => setReviewsOpen((open) => !open)}
@@ -32,8 +33,8 @@ export function StoreReviews({ reviews }: StoreReviewsProps) {
           ) : null}
         </div>
         {reviews.length ? (
-          reviewsOpen ? <div id="store-review-list" className="grid gap-x-8 gap-y-8 md:grid-cols-2 lg:grid-cols-3">
-            {reviews.map((review) => (
+          <div id="store-review-list" className="grid gap-x-8 gap-y-8 md:grid-cols-2 lg:grid-cols-3">
+            {visibleReviews.map((review) => (
               <article key={review.id} className="border-l border-primary/60 pl-5">
                 <div className="flex gap-1 text-primary" aria-label={`${review.rating} out of 5 stars`}>
                   {Array.from({ length: 5 }, (_, index) => (
@@ -45,7 +46,7 @@ export function StoreReviews({ reviews }: StoreReviewsProps) {
                 <p className="mt-4 text-sm font-medium text-foreground">{review.reviewer_name}</p>
               </article>
             ))}
-          </div> : null
+          </div>
         ) : <p className="border-y border-border/70 py-6 text-sm text-muted-foreground">No customer reviews yet.</p>}
 
       </div>

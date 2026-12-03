@@ -10,19 +10,25 @@ type CategoryCarouselProps = {
 
 export function CategoryCarousel({ products }: CategoryCarouselProps) {
   const carouselRef = useRef<HTMLDivElement>(null)
+  const trailingCategories = ['Anklets', 'Accessories']
   const categories = [
-    ...PRODUCT_CATEGORIES.filter((category) => products.some((product) => product.isActive !== false && product.category === category)),
+    ...PRODUCT_CATEGORIES.filter((category) =>
+      !trailingCategories.includes(category) &&
+      products.some((product) => product.isActive !== false && product.category === category),
+    ),
     ...Array.from(new Set(products
       .filter((product) => product.isActive !== false)
       .map((product) => product.category)))
       .filter((category) => !PRODUCT_CATEGORIES.some((knownCategory) => knownCategory === category))
       .sort((left, right) => left.localeCompare(right)),
+    ...trailingCategories,
   ]
   const slides = categories.map((name) => {
     const categoryProducts = products
       .filter((product) => product.isActive !== false && product.category === name)
       .sort((left, right) => Number(right.isBestSeller === true) - Number(left.isBestSeller === true))
-    return { name, image: categoryProducts[0]?.image || '/placeholder.svg' }
+    const fallbackImage = name === 'Anklets' ? '/images/Gem Bracelet.jpg' : '/images/heart earing.jpg'
+    return { name, image: categoryProducts[0]?.image || fallbackImage }
   })
 
   if (!slides.length) return null

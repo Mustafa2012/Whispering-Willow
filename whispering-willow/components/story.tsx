@@ -5,26 +5,35 @@ export function Story() {
     <section id="story" className="mx-auto max-w-6xl px-6 py-16 md:py-24">
       <div className="grid items-center gap-12 md:grid-cols-2">
         <div>
-          <span className="text-xs uppercase tracking-[0.25em] text-primary">
-            Wear it. Love it. Live in it.
-          </span>
+          <span className="text-xs uppercase tracking-[0.25em] text-primary">Our story</span>
           <h2 className="mt-3 font-serif text-4xl leading-tight tracking-tight text-balance text-foreground md:text-5xl">
-            The Whispering Willow story
+            Jewellery that whispers your story, and never fades.
           </h2>
           <div className="mt-6 space-y-5 text-lg leading-relaxed text-foreground/80 text-pretty">
             <p>
-              We started Whispering Willow with a simple belief: that jewelry
-              should be an heirloom in the making, not a trend that fades by
-              season&apos;s end.
+              Whispering Willow started with a frustration we think every girl
+              knows.
             </p>
             <p>
-              Every piece is crafted from marine-grade 316L stainless steel — the
-              same material trusted for surgical tools — so it stays kind to your
-              skin and true to its shine, through everyday wear, water, and time.
+              Beautiful jewellery that tarnished within a week.
             </p>
             <p>
-              You&apos;re not just buying a piece of jewelry. You&apos;re investing
-              in one that will remain beautiful, and be worn, loved, and lived in.
+              We wanted pieces we could actually live in. Wear to work, to a
+              dawat, in the rain, with water, every single day, without worrying
+              if it will fade.
+            </p>
+            <p>
+              When we found 316L stainless steel with 18k gold plating,
+              everything changed. It stayed bright. It felt light. It was
+              skin-friendly and made for everyday wear.
+            </p>
+            <p>
+              So we started curating pieces we would wear ourselves. Minimal.
+              Timeless. Made to last.
+            </p>
+            <p>
+              This is not just jewellery. It&apos;s the pieces that stay with you
+              through your everyday stories.
             </p>
           </div>
         </div>
