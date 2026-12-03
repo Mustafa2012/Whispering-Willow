@@ -27,7 +27,7 @@ export async function POST(request: Request) {
     const validImages = imagePaths.length <= 3 && imagePaths.every((path) => typeof path === 'string' && path.startsWith(`${user.id}/`))
 
     if (!reviewerName || reviewerName.length > 80 || !reviewText || reviewText.length > 1200 || !Number.isInteger(rating) || rating < 1 || rating > 5 || !validImages) {
-      return NextResponse.json({ error: 'Enter a name, a 1–5 star rating, review text, and up to three of your uploaded images.' }, { status: 400 })
+      return NextResponse.json({ error: 'Enter a name, a 1–5 star rating, review text, and up to three of your uploaded photos or videos.' }, { status: 400 })
     }
 
     const { createStoreReview } = await import('@/lib/reviews-server')

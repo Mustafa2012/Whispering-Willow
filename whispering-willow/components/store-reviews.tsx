@@ -2,7 +2,7 @@
 
 import { Star } from 'lucide-react'
 import { useState } from 'react'
-import type { StoreReview } from '@/lib/reviews'
+import { isReviewVideo, type StoreReview } from '@/lib/reviews'
 
 type StoreReviewsProps = {
   reviews: StoreReview[]
@@ -42,7 +42,7 @@ export function StoreReviews({ reviews }: StoreReviewsProps) {
                   ))}
                 </div>
                 <p className="mt-3 whitespace-pre-line text-sm leading-relaxed text-foreground">&ldquo;{review.review_text}&rdquo;</p>
-                {review.images?.length ? <div className="mt-4 flex flex-wrap gap-2">{review.images.map((image) => <img key={image} src={image} alt={`Photo shared by ${review.reviewer_name}`} className="h-20 w-20 border border-border object-cover sm:h-24 sm:w-24" />)}</div> : null}
+                {review.images?.length ? <div className="mt-4 flex flex-wrap gap-2">{review.images.map((image) => isReviewVideo(image) ? <video key={image} src={image} controls preload="metadata" aria-label={`Video shared by ${review.reviewer_name}`} className="h-24 max-w-40 border border-border object-cover sm:h-28" /> : <img key={image} src={image} alt={`Photo shared by ${review.reviewer_name}`} className="h-20 w-20 border border-border object-cover sm:h-24 sm:w-24" />)}</div> : null}
                 <p className="mt-4 text-sm font-medium text-foreground">{review.reviewer_name}</p>
               </article>
             ))}

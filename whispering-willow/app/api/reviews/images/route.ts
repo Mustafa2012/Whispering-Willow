@@ -9,8 +9,12 @@ const allowedTypes: Record<string, string> = {
   'image/png': 'png',
   'image/webp': 'webp',
   'image/gif': 'gif',
+  'video/mp4': 'mp4',
+  'video/webm': 'webm',
+  'video/quicktime': 'mov',
 }
-const maxFileSize = 5 * 1024 * 1024
+const maxImageSize = 5 * 1024 * 1024
+const maxVideoSize = 25 * 1024 * 1024
 
 export async function POST(request: Request) {
   const isAdmin = await isAdminRequest(request)
@@ -29,23 +33,24 @@ export async function POST(request: Request) {
   const supabaseUrl = process.env.SUPABASE_URL?.replace(/\/+$/, '').replace(/\/rest\/v1$/, '')
   const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY
   if (!supabaseUrl || !serviceRoleKey) return NextResponse.json({ error: 'Review image uploads are not configured.' }, { status: 503 })
-  if (Number(request.headers.get('content-length')) > 17 * 1024 * 1024) {
-    return NextResponse.json({ error: 'The total upload must be 15 MB or smaller.' }, { status: 413 })
+  if (Number(request.headers.get('content-length')) > 77 * 1024 * 1024) {
+    return NextResponse.json({ error: 'The total upload must be 75 MB or smaller.' }, { status: 413 })
   }
 
   const files = (await request.formData()).getAll('files')
   if (!files.length || files.length > 3 || files.some((file) => !(file instanceof File))) {
-    return NextResponse.json({ error: 'Choose between one and three images.' }, { status: 400 })
+    return NextResponse.json({ error: 'Choose between one and three review attachments.' }, { status: 400 })
   }
 
-  const invalidType = (files as File[]).some((file) => !allowedTypes[file.type])
-  if (invalidType) return NextResponse.json({ error: 'Use JPEG, PNG, WebP, or GIF images.' }, { status: 400 })
-  if ((files as File[]).some((file) => file.size > maxFileSize)) {
-    return NextResponse.json({ error: 'Each image must be 5 MB or smaller.' }, { status: 400 })
+  const mediaFiles = files as File[]
+  const invalidType = mediaFiles.some((file) => !allowedTypes[file.type])
+  if (invalidType) return NextResponse.json({ error: 'Use JPEG, PNG, WebP, GIF, MP4, WebM, or MOV files.' }, { status: 400 })
+  if (mediaFiles.some((file) => file.size > (file.type.startsWith('video/') ? maxVideoSize : maxImageSize))) {
+    return NextResponse.json({ error: 'Images must be 5 MB or smaller and videos must be 25 MB or smaller.' }, { status: 400 })
   }
 
   const paths: string[] = []
-  for (const file of files as File[]) {
+  for (const file of mediaFiles) {
     const extension = allowedTypes[file.type]
     const path = `${isAdmin ? 'admin' : customer!.id}/${randomUUID()}.${extension}`
     const encodedPath = path.split('/').map(encodeURIComponent).join('/')
@@ -54,7 +59,7 @@ export async function POST(request: Request) {
       headers: { apikey: serviceRoleKey, Authorization: `Bearer ${serviceRoleKey}`, 'Content-Type': file.type, 'x-upsert': 'false' },
       body: await file.arrayBuffer(),
     })
-    if (!response.ok) return NextResponse.json({ error: 'Unable to upload a review image.' }, { status: 500 })
+    if (!response.ok) return NextResponse.json({ error: 'Unable to upload a review attachment.' }, { status: 500 })
     paths.push(path)
   }
 

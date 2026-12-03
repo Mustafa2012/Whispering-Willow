@@ -50,7 +50,7 @@ export function BannerCarousel() {
           {slides.map((item, index) => (
             <a
               key={item.alt}
-              href="/#shop"
+              href="/#categories"
               aria-label={item.alt}
               aria-hidden={activeSlide !== index}
               tabIndex={activeSlide === index ? 0 : -1}

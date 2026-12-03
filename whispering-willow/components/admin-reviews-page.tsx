@@ -2,11 +2,12 @@
 
 import { ImagePlus, Star, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import type { StoreReview } from '@/lib/reviews'
+import { isReviewVideo, type StoreReview } from '@/lib/reviews'
 import { adminPasswordSessionKey, hasAdminAccess } from '@/lib/admin-browser'
 
 const maxReviewImages = 3
 const maxImageBytes = 5 * 1024 * 1024
+const maxVideoBytes = 25 * 1024 * 1024
 
 export function AdminReviewsPage() {
   const [authorized, setAuthorized] = useState(false)
@@ -15,7 +16,7 @@ export function AdminReviewsPage() {
   const [reviewerName, setReviewerName] = useState('')
   const [rating, setRating] = useState('5')
   const [reviewText, setReviewText] = useState('')
-  const [imageFiles, setImageFiles] = useState<File[]>([])
+  const [mediaFiles, setMediaFiles] = useState<File[]>([])
   const [message, setMessage] = useState('')
   const [isLoading, setIsLoading] = useState(true)
   const [isSaving, setIsSaving] = useState(false)
@@ -43,31 +44,31 @@ export function AdminReviewsPage() {
       .finally(() => setIsLoading(false))
   }, [authorized, password])
 
-  const chooseImages = (files: FileList | null) => {
+  const chooseMedia = (files: FileList | null) => {
     const selected = Array.from(files || [])
     if (selected.length > maxReviewImages) {
-      setMessage('Choose up to three images.')
+      setMessage('Choose up to three photos or videos.')
       return
     }
-    if (selected.some((file) => !['image/jpeg', 'image/png', 'image/webp', 'image/gif'].includes(file.type))) {
-      setMessage('Use JPEG, PNG, WebP, or GIF images.')
+    if (selected.some((file) => !['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'video/mp4', 'video/webm', 'video/quicktime'].includes(file.type))) {
+      setMessage('Use JPEG, PNG, WebP, GIF, MP4, WebM, or MOV files.')
       return
     }
-    if (selected.some((file) => file.size > maxImageBytes)) {
-      setMessage('Each image must be 5 MB or smaller.')
+    if (selected.some((file) => file.size > (file.type.startsWith('video/') ? maxVideoBytes : maxImageBytes))) {
+      setMessage('Images must be 5 MB or smaller and videos must be 25 MB or smaller.')
       return
     }
-    setImageFiles(selected)
+    setMediaFiles(selected)
     setMessage('')
   }
 
   const uploadImages = async () => {
-    if (!imageFiles.length) return []
+    if (!mediaFiles.length) return []
     const body = new FormData()
-    imageFiles.forEach((file) => body.append('files', file))
+    mediaFiles.forEach((file) => body.append('files', file))
     const response = await fetch('/api/reviews/images', { method: 'POST', headers: { 'x-admin-password': password }, body })
     const result = await response.json() as { imagePaths?: string[]; error?: string }
-    if (!response.ok || !result.imagePaths) throw new Error(result.error || 'Unable to upload review images.')
+    if (!response.ok || !result.imagePaths) throw new Error(result.error || 'Unable to upload review attachments.')
     return result.imagePaths
   }
 
@@ -89,7 +90,7 @@ export function AdminReviewsPage() {
       setReviewerName('')
       setRating('5')
       setReviewText('')
-      setImageFiles([])
+      setMediaFiles([])
       setMessage('Review saved as a draft.')
     } catch (error) {
       setMessage(error instanceof Error ? error.message : 'Unable to create review.')
@@ -156,12 +157,12 @@ export function AdminReviewsPage() {
             <textarea required maxLength={1200} rows={4} value={reviewText} onChange={(event) => setReviewText(event.target.value)} placeholder="Customer review" className="rounded-lg border border-border bg-background px-3 py-2.5 text-sm outline-none sm:col-span-2" />
             <div className="flex flex-wrap items-center gap-3 sm:col-span-2">
               <label className="inline-flex cursor-pointer items-center gap-2 border border-border bg-background px-3 py-2 text-sm text-foreground hover:border-primary">
-                <ImagePlus className="h-4 w-4" /> Add photos
-                <input type="file" accept="image/jpeg,image/png,image/webp,image/gif" multiple onChange={(event) => chooseImages(event.target.files)} className="sr-only" />
+                <ImagePlus className="h-4 w-4" /> Add photos or videos
+                <input type="file" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,video/quicktime" multiple onChange={(event) => chooseMedia(event.target.files)} className="sr-only" />
               </label>
-              <span className="text-xs text-muted-foreground">Up to 3 images, 5 MB each</span>
-              {imageFiles.map((file) => <span key={`${file.name}-${file.size}`} className="text-xs text-muted-foreground">{file.name}</span>)}
-              {imageFiles.length ? <button type="button" onClick={() => setImageFiles([])} className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground"><X className="h-3.5 w-3.5" />Clear photos</button> : null}
+              <span className="text-xs text-muted-foreground">Up to 3 attachments. Images 5 MB max; videos 25 MB max.</span>
+              {mediaFiles.map((file) => <span key={`${file.name}-${file.size}`} className="text-xs text-muted-foreground">{file.name}</span>)}
+              {mediaFiles.length ? <button type="button" onClick={() => setMediaFiles([])} className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground"><X className="h-3.5 w-3.5" />Clear attachments</button> : null}
             </div>
             <button type="submit" disabled={isSaving} className="bg-foreground px-5 py-3 text-sm text-background transition-opacity hover:opacity-85 disabled:opacity-60 sm:col-span-2 sm:justify-self-end">{isSaving ? 'Saving...' : 'Add review as draft'}</button>
           </form>
@@ -181,7 +182,7 @@ export function AdminReviewsPage() {
                     <span className="text-xs uppercase tracking-wide text-muted-foreground">{review.is_published ? 'Published' : review.customer_id ? 'Pending customer review' : 'Draft'}</span>
                   </div>
                   <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-muted-foreground">{review.review_text}</p>
-                  {review.image_urls?.length ? <div className="mt-3 flex flex-wrap gap-2">{review.image_urls.map((url) => <img key={url} src={url} alt="Review attachment" className="h-16 w-16 border border-border object-cover" />)}</div> : null}
+                  {review.image_urls?.length ? <div className="mt-3 flex flex-wrap gap-2">{review.image_urls.map((url) => isReviewVideo(url) ? <video key={url} src={url} controls preload="metadata" aria-label="Review video" className="h-24 max-w-40 border border-border object-cover" /> : <img key={url} src={url} alt="Review attachment" className="h-16 w-16 border border-border object-cover" />)}</div> : null}
                 </div>
                 <div className="flex shrink-0 gap-2">
                   <button type="button" onClick={() => void togglePublished(review)} className="border border-border px-3 py-2 text-xs text-foreground hover:border-primary">{review.is_published ? 'Unpublish' : 'Publish'}</button>

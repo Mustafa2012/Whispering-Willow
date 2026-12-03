@@ -10,3 +10,7 @@ export type StoreReview = {
   images?: string[]
   image_urls?: string[]
 }
+
+export function isReviewVideo(url: string) {
+  return /\.(mp4|webm|mov)$/i.test(new URL(url, 'https://review-media.local').pathname)
+}

@@ -41,7 +41,7 @@ export function CategoryCarousel({ products }: CategoryCarouselProps) {
   }
 
   return (
-    <section aria-label="Shop by category" className="bg-background py-8 sm:py-12">
+    <section id="categories" aria-label="Shop by category" className="bg-background py-8 sm:py-12">
       <div className="mx-auto max-w-7xl px-4 sm:px-6">
         <div className="relative">
           <div
