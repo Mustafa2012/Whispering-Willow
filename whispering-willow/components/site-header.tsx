@@ -63,14 +63,16 @@ export function SiteHeader({ announcementBarEnabled, freeShippingEnabled, freeSh
           <div className="mx-auto flex max-w-7xl flex-col items-center gap-2 px-3 py-2.5 text-xs tracking-wide sm:flex-row sm:justify-between sm:gap-4 sm:px-6 sm:py-3 sm:text-sm">
             <div
               className="w-full overflow-hidden sm:min-w-0 sm:flex-1"
-              aria-label={freeShippingEnabled ? `Free delivery on orders over ${formatPrice(freeShippingThreshold)}` : 'Delivery available nationwide'}
+              aria-label={`${freeShippingEnabled ? `Free delivery on orders over ${formatPrice(freeShippingThreshold)}` : 'Delivery available nationwide'}. Cash on Delivery available.`}
             >
               <div className="announcement-marquee flex w-max shrink-0 whitespace-nowrap">
-                <span className="shrink-0 px-8 font-medium">
-                  {freeShippingEnabled ? `Free delivery on orders over ${formatPrice(freeShippingThreshold)}` : 'Delivery available nationwide'} · Cash on Delivery
+                <span className="flex shrink-0 items-center gap-12 px-8 font-medium">
+                  <span>{freeShippingEnabled ? `Free delivery on orders over ${formatPrice(freeShippingThreshold)}` : 'Delivery available nationwide'}</span>
+                  <span>Cash on Delivery available</span>
                 </span>
-                <span className="shrink-0 px-8 font-medium" aria-hidden="true">
-                  {freeShippingEnabled ? `Free delivery on orders over ${formatPrice(freeShippingThreshold)}` : 'Delivery available nationwide'} · Cash on Delivery
+                <span className="flex shrink-0 items-center gap-12 px-8 font-medium" aria-hidden="true">
+                  <span>{freeShippingEnabled ? `Free delivery on orders over ${formatPrice(freeShippingThreshold)}` : 'Delivery available nationwide'}</span>
+                  <span>Cash on Delivery available</span>
                 </span>
               </div>
             </div>
