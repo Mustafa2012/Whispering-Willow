@@ -67,8 +67,9 @@ export function SiteHeader({ announcementBarEnabled, freeShippingEnabled, freeSh
               className="announcement-window relative h-5 min-w-0 flex-1 overflow-hidden sm:h-6"
               aria-label={`${freeShippingEnabled ? `Free delivery on orders over ${formatPrice(freeShippingThreshold)}` : 'Delivery available nationwide'}. Cash on Delivery available.`}
             >
-              <span className="announcement-marquee absolute left-full top-1/2 whitespace-nowrap font-medium">
-                {freeShippingEnabled ? `Free delivery on orders over ${formatPrice(freeShippingThreshold)}` : 'Delivery available nationwide'} · Cash on Delivery available
+              <span className="announcement-marquee absolute left-full top-1/2 inline-flex items-center gap-8 whitespace-nowrap font-medium">
+                <span>{freeShippingEnabled ? `Free delivery on orders over ${formatPrice(freeShippingThreshold)}` : 'Delivery available nationwide'}</span>
+                <span>Cash on Delivery available</span>
               </span>
             </div>
             <div className="flex shrink-0 items-center justify-center gap-4 whitespace-nowrap">
