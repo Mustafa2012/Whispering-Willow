@@ -129,6 +129,22 @@
   display: none;
 }
 
+.announcement-marquee {
+  animation: announcement-marquee 12s linear infinite;
+}
+
+@keyframes announcement-marquee {
+  from {
+    left: 100%;
+    transform: translateY(-50%);
+  }
+
+  to {
+    left: 0;
+    transform: translate(-100%, -50%);
+  }
+}
+
 .newsletter-backdrop {
   animation: newsletter-backdrop-in 300ms ease-out both;
 }
@@ -154,6 +170,12 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .announcement-marquee {
+    animation: none;
+    left: 0;
+    transform: translateY(-50%);
+  }
+
   .newsletter-backdrop,
   .newsletter-popup {
     animation: none;
