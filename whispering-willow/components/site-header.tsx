@@ -40,7 +40,7 @@ function AnnouncementMarquee({ message }: { message: string }) {
     return () => window.clearInterval(timer)
   }, [message])
 
-  return <span aria-hidden="true" className="whitespace-nowrap font-medium">{visibleMessage}</span>
+  return <span aria-hidden="true" className="block w-full whitespace-nowrap text-right font-medium">{visibleMessage}</span>
 }
 
 export function SiteHeader({ announcementBarEnabled, freeShippingEnabled, freeShippingThreshold }: SiteHeaderProps) {
@@ -81,10 +81,10 @@ export function SiteHeader({ announcementBarEnabled, freeShippingEnabled, freeSh
     <header className="sticky top-0 z-50 border-b border-border/60 bg-background/85 backdrop-blur-md">
       {announcementBarEnabled ? (
         <div className="bg-primary text-primary-foreground">
-          <div className="mx-auto flex max-w-7xl flex-col items-center gap-2 px-3 py-2.5 text-xs tracking-wide sm:flex-row sm:justify-between sm:gap-4 sm:px-6 sm:py-3 sm:text-sm">
+          <div className="mx-auto flex max-w-7xl flex-row items-center gap-3 px-3 py-2.5 text-xs tracking-wide sm:justify-between sm:gap-4 sm:px-6 sm:py-3 sm:text-sm">
             <div
               role="img"
-              className="w-full overflow-hidden sm:min-w-0 sm:flex-1"
+              className="min-w-0 flex-1 overflow-hidden text-right"
               aria-label={`${freeShippingEnabled ? `Free delivery on orders over ${formatPrice(freeShippingThreshold)}` : 'Delivery available nationwide'}. Cash on Delivery available.`}
             >
               <AnnouncementMarquee
