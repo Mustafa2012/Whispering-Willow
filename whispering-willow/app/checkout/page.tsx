@@ -14,7 +14,7 @@ import {
 
 export default function CheckoutPage() {
   const router = useRouter()
-  const { items, subtotal, clearCart } = useCart()
+  const { items, subtotal, clearCart, refreshCart } = useCart()
   const [paymentMethod, setPaymentMethod] = useState<'cod' | 'bank_transfer'>('cod')
   const [giftPackaging, setGiftPackaging] = useState(false)
   const [isSubmitting, setIsSubmitting] = useState(false)
@@ -74,6 +74,7 @@ export default function CheckoutPage() {
     })
     const result = await response.json() as { orderNumber?: string | number; error?: string }
     if (!response.ok) {
+      await refreshCart()
       setMessage(result.error || 'Unable to place order.')
       setIsSubmitting(false)
       return

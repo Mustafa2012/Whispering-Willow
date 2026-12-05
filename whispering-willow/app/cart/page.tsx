@@ -5,7 +5,7 @@ import { formatPrice, getProductPrice } from '@/lib/products'
 import { getCartItemKey, useCart } from '@/components/cart-provider'
 
 export default function CartPage() {
-  const { items, subtotal, updateQuantity, removeItem } = useCart()
+  const { items, subtotal, updateQuantity, removeItem, catalogSyncError } = useCart()
 
   if (items.length === 0) {
     return (
@@ -26,6 +26,7 @@ export default function CartPage() {
         <h1 className="mt-5 font-serif text-5xl text-foreground">Your cart</h1>
         <div className="mt-8 grid gap-8 lg:grid-cols-[1fr_320px]">
           <section className="space-y-4">
+            {catalogSyncError ? <p role="status" className="text-sm text-destructive">{catalogSyncError}</p> : null}
             {items.map((item) => (
               <article key={getCartItemKey(item)} className="flex gap-4 rounded-2xl border border-border/70 bg-background p-4">
                 <img src={item.image || '/placeholder.svg'} alt={item.name} className="h-24 w-24 rounded-xl object-cover" />
