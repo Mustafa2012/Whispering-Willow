@@ -2,33 +2,38 @@
 
 import { ArrowLeft, ArrowRight } from 'lucide-react'
 import { useRef } from 'react'
-import { CATEGORY_DISPLAY_IMAGES, PRODUCT_CATEGORIES, type Product } from '@/lib/products'
+import type { StoreCategory } from '@/lib/categories'
+import { PRODUCT_CATEGORIES, type Product } from '@/lib/products'
 
 type CategoryCarouselProps = {
   products: Product[]
+  categories: StoreCategory[]
 }
 
-export function CategoryCarousel({ products }: CategoryCarouselProps) {
+export function CategoryCarousel({ products, categories: storeCategories }: CategoryCarouselProps) {
   const carouselRef = useRef<HTMLDivElement>(null)
   const trailingCategories = ['Anklets', 'Accessories']
+  const configuredCategories = storeCategories.map((category) => category.name)
   const categories = [
+    ...configuredCategories.filter((category) => !trailingCategories.includes(category)),
     ...PRODUCT_CATEGORIES.filter((category) =>
       !trailingCategories.includes(category) &&
-      (CATEGORY_DISPLAY_IMAGES[category] || products.some((product) => product.isActive !== false && product.category === category)),
+      !configuredCategories.includes(category) &&
+      products.some((product) => product.isActive !== false && product.category === category),
     ),
     ...Array.from(new Set(products
       .filter((product) => product.isActive !== false)
       .map((product) => product.category)))
-      .filter((category) => !PRODUCT_CATEGORIES.some((knownCategory) => knownCategory === category))
+      .filter((category) => !configuredCategories.includes(category) && !PRODUCT_CATEGORIES.some((knownCategory) => knownCategory === category))
       .sort((left, right) => left.localeCompare(right)),
     ...trailingCategories,
   ]
-  const slides = categories.map((name) => {
+  const slides = Array.from(new Set(categories)).map((name) => {
     const categoryProducts = products
       .filter((product) => product.isActive !== false && product.category === name)
       .sort((left, right) => Number(right.isBestSeller === true) - Number(left.isBestSeller === true))
     const fallbackImage = name === 'Anklets' ? '/images/Gem Bracelet.jpg' : '/images/heart earing.jpg'
-    const displayImage = CATEGORY_DISPLAY_IMAGES[name as keyof typeof CATEGORY_DISPLAY_IMAGES]
+    const displayImage = storeCategories.find((category) => category.name === name)?.image
     return { name, image: displayImage || categoryProducts[0]?.image || fallbackImage }
   })
 

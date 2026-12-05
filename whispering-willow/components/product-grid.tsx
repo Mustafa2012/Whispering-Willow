@@ -4,10 +4,12 @@ import { ArrowLeft, ArrowRight, ShoppingBag, SlidersHorizontal } from 'lucide-re
 import { useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import { formatPrice, getProductPrice, isProductOutOfStock, PRODUCT_CATEGORIES, slugifyProductName, type Product } from '@/lib/products'
+import type { StoreCategory } from '@/lib/categories'
 import { useCart } from '@/components/cart-provider'
 
 type ProductGridProps = {
   products: Product[]
+  categories: StoreCategory[]
 }
 
 type ProductCardProps = {
@@ -67,7 +69,7 @@ function ProductCard({ product, added, onAdd, widthClassName }: ProductCardProps
   )
 }
 
-export function ProductGrid({ products }: ProductGridProps) {
+export function ProductGrid({ products, categories: storeCategories }: ProductGridProps) {
   const { addItem } = useCart()
   const [category, setCategory] = useState('All')
   const [sort, setSort] = useState('newest')
@@ -75,9 +77,10 @@ export function ProductGrid({ products }: ProductGridProps) {
   const [addedProductName, setAddedProductName] = useState<string | null>(null)
   const addedTimeout = useRef<ReturnType<typeof setTimeout> | null>(null)
   const categories = [
-    ...PRODUCT_CATEGORIES.filter((item) => products.some((product) => product.category === item)),
+    ...storeCategories.map((category) => category.name),
+    ...PRODUCT_CATEGORIES.filter((item) => !storeCategories.some((category) => category.name === item) && products.some((product) => product.category === item)),
     ...Array.from(new Set(products.map((product) => product.category)))
-      .filter((item) => !PRODUCT_CATEGORIES.some((category) => category === item))
+      .filter((item) => !storeCategories.some((category) => category.name === item) && !PRODUCT_CATEGORIES.some((category) => category === item))
       .sort((left, right) => left.localeCompare(right)),
   ]
 

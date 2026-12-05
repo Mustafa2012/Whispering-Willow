@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from 'react'
 import { X } from 'lucide-react'
+import { AdminCategoryManager } from '@/components/admin-category-manager'
+import type { StoreCategory } from '@/lib/categories'
 import { DEFAULT_INVENTORY_KEY, PRODUCT_CATEGORIES, type Product } from '@/lib/products'
 import { adminPasswordSessionKey, hasAdminAccess } from '@/lib/admin-browser'
 
@@ -18,6 +20,7 @@ type ProductForm = typeof emptyForm
 export function AdminPage() {
   const [isAuthorized, setIsAuthorized] = useState(false)
   const [products, setProducts] = useState<Product[]>([])
+  const [categories, setCategories] = useState<StoreCategory[]>([])
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null)
   const [imageUrls, setImageUrls] = useState<string[]>([])
   const [inventoryCounts, setInventoryCounts] = useState<Record<string, string>>({})
@@ -30,13 +33,28 @@ export function AdminPage() {
   const [isSaving, setIsSaving] = useState(false)
   const [isUploading, setIsUploading] = useState(false)
   const categoryOptions = Array.from(new Set([
-    ...PRODUCT_CATEGORIES,
+    ...(categories.length ? categories.map((category) => category.name) : PRODUCT_CATEGORIES),
     ...(selectedProduct ? [selectedProduct.category] : []),
   ]))
   const enteredSizes = Array.from(new Set(form.sizes.split(',').map((size) => size.trim()).filter(Boolean)))
   const inventoryKeys = form.category.toLowerCase() === 'rings' && !enteredSizes.length
     ? ['6', '7', '8']
     : enteredSizes.length ? enteredSizes : [DEFAULT_INVENTORY_KEY]
+
+  const handleCategoriesChange = (nextCategories: StoreCategory[], oldName?: string, newName?: string) => {
+    setCategories(nextCategories)
+    if (!oldName || !newName || oldName === newName) return
+
+    setProducts((current) => current.map((product) =>
+      product.category.toLowerCase() === oldName.toLowerCase() ? { ...product, category: newName } : product,
+    ))
+    setSelectedProduct((current) =>
+      current?.category.toLowerCase() === oldName.toLowerCase() ? { ...current, category: newName } : current,
+    )
+    setForm((current) =>
+      current.category.toLowerCase() === oldName.toLowerCase() ? { ...current, category: newName } : current,
+    )
+  }
 
   useEffect(() => {
     const sessionPassword = sessionStorage.getItem(adminPasswordSessionKey)
@@ -64,6 +82,21 @@ export function AdminPage() {
       .then(setProducts)
       .catch((error: unknown) => setMessage(error instanceof Error ? error.message : 'Unable to load admin data.'))
       .finally(() => setIsLoading(false))
+  }, [isAuthorized])
+
+  useEffect(() => {
+    if (!isAuthorized) return
+
+    fetch('/api/categories')
+      .then(async (response) => {
+        if (!response.ok) {
+          const result = await response.json() as { error?: string }
+          throw new Error(result.error || 'Unable to load categories.')
+        }
+        return response.json() as Promise<StoreCategory[]>
+      })
+      .then(setCategories)
+      .catch((error: unknown) => setMessage(error instanceof Error ? error.message : 'Unable to load categories.'))
   }, [isAuthorized])
 
   const handleFormChange = (
@@ -264,6 +297,8 @@ export function AdminPage() {
         </div>
 
         {message ? <p className="mb-6 text-sm text-primary">{message}</p> : null}
+
+        <AdminCategoryManager categories={categories} onCategoriesChange={handleCategoriesChange} password={password} />
 
         <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_360px]">
           <section>
