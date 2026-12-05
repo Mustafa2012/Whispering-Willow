@@ -298,7 +298,7 @@ export function AdminPage() {
 
         {message ? <p className="mb-6 text-sm text-primary">{message}</p> : null}
 
-        <AdminCategoryManager categories={categories} onCategoriesChange={handleCategoriesChange} password={password} />
+        <AdminCategoryManager categories={categories} products={products} onCategoriesChange={handleCategoriesChange} password={password} />
 
         <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_360px]">
           <section>

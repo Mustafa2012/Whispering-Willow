@@ -1,11 +1,13 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { X } from 'lucide-react'
+import { Trash2, X } from 'lucide-react'
 import type { StoreCategory } from '@/lib/categories'
+import type { Product } from '@/lib/products'
 
 type AdminCategoryManagerProps = {
   categories: StoreCategory[]
+  products: Product[]
   onCategoriesChange: (categories: StoreCategory[], oldName?: string, newName?: string) => void
   password: string
 }
@@ -14,6 +16,7 @@ type CategoryDraft = StoreCategory & { originalName: string }
 
 export function AdminCategoryManager({
   categories,
+  products,
   onCategoriesChange,
   password,
 }: AdminCategoryManagerProps) {
@@ -24,6 +27,8 @@ export function AdminCategoryManager({
   const [newCategory, setNewCategory] = useState<StoreCategory>({ name: '', image: '' })
   const [uploading, setUploading] = useState<string | null>(null)
   const [saving, setSaving] = useState<string | null>(null)
+  const [removing, setRemoving] = useState<string | null>(null)
+  const [selectedDestinations, setSelectedDestinations] = useState<Record<string, string>>({})
   const [message, setMessage] = useState('')
 
   useEffect(() => {
@@ -124,6 +129,47 @@ export function AdminCategoryManager({
     }
   }
 
+  const removeCategory = async (category: StoreCategory, productCount: number, destination: string) => {
+    const reassignTo = productCount > 0 ? destination : null
+    if (productCount > 0 && !reassignTo) {
+      setMessage('Add another category before removing this one because it has products.')
+      return
+    }
+
+    const confirmation = productCount > 0
+      ? `Remove "${category.name}" and move its ${productCount} product${productCount === 1 ? '' : 's'} to "${reassignTo}"?`
+      : `Remove the empty "${category.name}" category?`
+    if (!window.confirm(confirmation)) return
+
+    setRemoving(category.name)
+    setMessage('')
+    try {
+      const response = await fetch('/api/categories', {
+        method: 'DELETE',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-admin-password': password,
+        },
+        body: JSON.stringify({ name: category.name, reassignTo }),
+      })
+      const result = await response.json() as { name?: string; reassignTo?: string | null; error?: string }
+      if (!response.ok || !result.name) throw new Error(result.error || 'Unable to remove category.')
+
+      onCategoriesChange(
+        categories.filter((item) => item.name !== result.name),
+        result.name,
+        result.reassignTo || undefined,
+      )
+      setMessage(result.reassignTo
+        ? `Category removed. Its products were moved to ${result.reassignTo}.`
+        : 'Category removed.')
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : 'Unable to remove category.')
+    } finally {
+      setRemoving(null)
+    }
+  }
+
   return (
     <section className="mb-10 rounded-2xl border border-border/70 bg-background p-5 sm:p-6">
       <div className="mb-5">
@@ -140,45 +186,84 @@ export function AdminCategoryManager({
             ...category,
             originalName: category.name,
           }
-          const isBusy = saving === category.name || uploading === category.name
+          const categoryProducts = products.filter((product) =>
+            product.category.toLowerCase() === category.name.toLowerCase(),
+          )
+          const productCount = categoryProducts.length
+          const destinations = categories.filter((item) => item.name !== category.name)
+          const selectedDestination = selectedDestinations[category.name] || destinations[0]?.name || ''
+          const isBusy = saving === category.name || uploading === category.name || removing === category.name
           return (
-            <div key={category.name} className="flex min-w-0 gap-3 rounded-xl border border-border/70 bg-card p-3">
-              <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-lg bg-secondary">
-                <img src={draft.image || '/placeholder.svg'} alt={`${draft.name} display`} className="h-full w-full object-cover" />
-                <label className="absolute inset-0 flex cursor-pointer items-end justify-center bg-black/35 pb-1 text-[10px] text-white">
-                  {uploading === category.name ? 'Uploading' : 'Change image'}
-                  <input
-                    type="file"
-                    accept="image/*"
-                    className="sr-only"
-                    disabled={isBusy}
-                    onChange={(event) => {
-                      const file = event.target.files?.[0]
-                      if (file) void uploadImage(file, category.name)
-                      event.target.value = ''
-                    }}
-                  />
-                </label>
+            <div key={category.name} className="min-w-0 rounded-xl border border-border/70 bg-card p-3">
+              <div className="flex min-w-0 gap-3">
+                <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-lg bg-secondary">
+                  <img src={draft.image || '/placeholder.svg'} alt={`${draft.name} display`} className="h-full w-full object-cover" />
+                  <label className="absolute inset-0 flex cursor-pointer items-end justify-center bg-black/35 pb-1 text-[10px] text-white">
+                    {uploading === category.name ? 'Uploading' : 'Change image'}
+                    <input
+                      type="file"
+                      accept="image/*"
+                      className="sr-only"
+                      disabled={isBusy}
+                      onChange={(event) => {
+                        const file = event.target.files?.[0]
+                        if (file) void uploadImage(file, category.name)
+                        event.target.value = ''
+                      }}
+                    />
+                  </label>
+                </div>
+                <div className="min-w-0 flex-1 space-y-2">
+                  <label className="block text-xs text-muted-foreground">
+                    Category name
+                    <input
+                      value={draft.name}
+                      maxLength={80}
+                      onChange={(event) => setDrafts((current) => current.map((item) =>
+                        item.originalName === category.name ? { ...item, name: event.target.value } : item,
+                      ))}
+                      className="mt-1 w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground outline-none"
+                    />
+                  </label>
+                  <button
+                    type="button"
+                    disabled={isBusy || !draft.name.trim() || !draft.image}
+                    onClick={() => void saveCategory(category.name, { name: draft.name.trim(), image: draft.image })}
+                    className="rounded-full bg-primary px-3 py-1.5 text-xs text-primary-foreground disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    {saving === category.name ? 'Saving...' : 'Save category'}
+                  </button>
+                </div>
               </div>
-              <div className="min-w-0 flex-1 space-y-2">
-                <label className="block text-xs text-muted-foreground">
-                  Category name
-                  <input
-                    value={draft.name}
-                    maxLength={80}
-                    onChange={(event) => setDrafts((current) => current.map((item) =>
-                      item.originalName === category.name ? { ...item, name: event.target.value } : item,
-                    ))}
-                    className="mt-1 w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground outline-none"
-                  />
-                </label>
+              <div className="mt-3 border-t border-border/70 pt-3">
+                {productCount > 0 ? (
+                  <label className="block text-xs text-muted-foreground">
+                    Move {productCount} product{productCount === 1 ? '' : 's'} to
+                    <select
+                      value={selectedDestination}
+                      disabled={isBusy || destinations.length === 0}
+                      onChange={(event) => setSelectedDestinations((current) => ({
+                        ...current,
+                        [category.name]: event.target.value,
+                      }))}
+                      className="mt-1 w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground outline-none"
+                    >
+                      {destinations.map((destination) => (
+                        <option key={destination.name} value={destination.name}>{destination.name}</option>
+                      ))}
+                    </select>
+                  </label>
+                ) : (
+                  <p className="text-xs text-muted-foreground">No products in this category.</p>
+                )}
                 <button
                   type="button"
-                  disabled={isBusy || !draft.name.trim() || !draft.image}
-                  onClick={() => void saveCategory(category.name, { name: draft.name.trim(), image: draft.image })}
-                  className="rounded-full bg-primary px-3 py-1.5 text-xs text-primary-foreground disabled:cursor-not-allowed disabled:opacity-50"
+                  disabled={isBusy || (productCount > 0 && !selectedDestination)}
+                  onClick={() => void removeCategory(category, productCount, selectedDestination)}
+                  className="mt-2 inline-flex items-center gap-1.5 rounded-full border border-destructive/50 px-3 py-1.5 text-xs text-destructive transition-colors hover:bg-destructive/10 disabled:cursor-not-allowed disabled:opacity-50"
                 >
-                  {saving === category.name ? 'Saving...' : 'Save category'}
+                  <Trash2 className="h-3.5 w-3.5" />
+                  {removing === category.name ? 'Removing...' : 'Remove category'}
                 </button>
               </div>
             </div>

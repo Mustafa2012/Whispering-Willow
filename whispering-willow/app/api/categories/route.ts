@@ -6,6 +6,7 @@ import {
   categoryTableUrl,
   getCategories,
   isCategoryDatabaseConfigured,
+  removeCategoryRpcUrl,
 } from '@/lib/categories-server'
 
 function validCategory(name: unknown, image: unknown) {
@@ -139,6 +140,74 @@ export async function PATCH(request: Request) {
     return NextResponse.json({ name: body.name.trim(), image: body.image.trim() })
   } catch (error) {
     const message = error instanceof Error ? error.message : 'Unable to update category.'
+    return NextResponse.json({ error: message }, { status: 500 })
+  }
+}
+
+export async function DELETE(request: Request) {
+  if (!(await isAdminRequest(request))) {
+    return NextResponse.json({ error: 'Invalid admin password.' }, { status: 401 })
+  }
+  if (!isCategoryDatabaseConfigured()) {
+    return NextResponse.json({ error: 'Category management is not configured.' }, { status: 503 })
+  }
+
+  let body: unknown
+  try {
+    body = await request.json()
+  } catch {
+    return NextResponse.json({ error: 'Choose a category to remove.' }, { status: 400 })
+  }
+
+  if (
+    !body ||
+    typeof body !== 'object' ||
+    !('name' in body) ||
+    typeof body.name !== 'string' ||
+    body.name.trim().length === 0 ||
+    body.name.trim().length > 80 ||
+    ('reassignTo' in body && body.reassignTo !== null && typeof body.reassignTo !== 'string')
+  ) {
+    return NextResponse.json({ error: 'Choose a valid category to remove.' }, { status: 400 })
+  }
+
+  const reassignTo = 'reassignTo' in body && typeof body.reassignTo === 'string'
+    ? body.reassignTo.trim()
+    : null
+  if (reassignTo && (reassignTo.length > 80 || reassignTo.toLowerCase() === body.name.trim().toLowerCase())) {
+    return NextResponse.json({ error: 'Choose a different destination category.' }, { status: 400 })
+  }
+
+  try {
+    const response = await fetch(removeCategoryRpcUrl(), {
+      method: 'POST',
+      headers: categoryDatabaseHeaders(),
+      body: JSON.stringify({
+        category_name: body.name.trim(),
+        reassign_to: reassignTo,
+      }),
+    })
+
+    if (!response.ok) {
+      const detail = await response.text()
+      if (/CATEGORY_HAS_PRODUCTS/i.test(detail)) {
+        return NextResponse.json({ error: 'Move this category’s products to another category before removing it.' }, { status: 409 })
+      }
+      if (/CATEGORY_NOT_FOUND/i.test(detail)) {
+        return NextResponse.json({ error: 'This category no longer exists.' }, { status: 404 })
+      }
+      if (/INVALID_DESTINATION_CATEGORY/i.test(detail)) {
+        return NextResponse.json({ error: 'Choose an existing destination category.' }, { status: 400 })
+      }
+      return NextResponse.json(
+        { error: 'Unable to remove category. Ensure the latest Supabase migrations have been applied.' },
+        { status: 500 },
+      )
+    }
+
+    return NextResponse.json({ name: body.name.trim(), reassignTo })
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'Unable to remove category.'
     return NextResponse.json({ error: message }, { status: 500 })
   }
 }

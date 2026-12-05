@@ -62,3 +62,11 @@ export function categoryRpcUrl() {
 
   return `${supabaseUrl}/rest/v1/rpc/update_store_category`
 }
+
+export function removeCategoryRpcUrl() {
+  if (!supabaseUrl) {
+    throw new Error('Category database is not configured.')
+  }
+
+  return `${supabaseUrl}/rest/v1/rpc/remove_store_category`
+}
