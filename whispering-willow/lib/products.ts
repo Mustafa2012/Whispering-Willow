@@ -24,6 +24,13 @@ export function isProductOutOfStock(product: Product) {
 
 export const PRODUCT_CATEGORIES = ['Bangles', 'Bracelets', 'Earrings', 'Necklaces', 'Rings', 'Anklets', 'Accessories'] as const
 
+export const CATEGORY_DISPLAY_IMAGES: Partial<Record<(typeof PRODUCT_CATEGORIES)[number], string>> = {
+  Bangles: '/images/categories/bangles.png',
+  Bracelets: '/images/categories/bracelets.png',
+  Earrings: '/images/categories/earrings.png',
+  Necklaces: '/images/categories/necklaces.png',
+}
+
 export const products: Product[] = [
   {
     name: 'Gem Bracelet',

@@ -2,7 +2,7 @@
 
 import { ArrowLeft, ArrowRight } from 'lucide-react'
 import { useRef } from 'react'
-import { PRODUCT_CATEGORIES, type Product } from '@/lib/products'
+import { CATEGORY_DISPLAY_IMAGES, PRODUCT_CATEGORIES, type Product } from '@/lib/products'
 
 type CategoryCarouselProps = {
   products: Product[]
@@ -14,7 +14,7 @@ export function CategoryCarousel({ products }: CategoryCarouselProps) {
   const categories = [
     ...PRODUCT_CATEGORIES.filter((category) =>
       !trailingCategories.includes(category) &&
-      products.some((product) => product.isActive !== false && product.category === category),
+      (CATEGORY_DISPLAY_IMAGES[category] || products.some((product) => product.isActive !== false && product.category === category)),
     ),
     ...Array.from(new Set(products
       .filter((product) => product.isActive !== false)
@@ -28,7 +28,8 @@ export function CategoryCarousel({ products }: CategoryCarouselProps) {
       .filter((product) => product.isActive !== false && product.category === name)
       .sort((left, right) => Number(right.isBestSeller === true) - Number(left.isBestSeller === true))
     const fallbackImage = name === 'Anklets' ? '/images/Gem Bracelet.jpg' : '/images/heart earing.jpg'
-    return { name, image: categoryProducts[0]?.image || fallbackImage }
+    const displayImage = CATEGORY_DISPLAY_IMAGES[name as keyof typeof CATEGORY_DISPLAY_IMAGES]
+    return { name, image: displayImage || categoryProducts[0]?.image || fallbackImage }
   })
 
   if (!slides.length) return null
