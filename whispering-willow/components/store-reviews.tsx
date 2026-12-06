@@ -64,20 +64,20 @@ export function StoreReviews({ reviews }: StoreReviewsProps) {
             ref={carouselRef}
             id="store-review-list"
             aria-label="Customer reviews"
-            className="hide-scrollbar flex snap-x snap-mandatory gap-6 overflow-x-auto scroll-smooth"
+            className="hide-scrollbar flex min-w-0 max-w-full snap-x snap-mandatory gap-6 overflow-x-auto overscroll-x-contain scroll-smooth"
           >
             {reviews.map((review) => (
-              <article key={review.id} className="w-[88%] shrink-0 snap-start border-l border-primary/60 pl-5 sm:w-[calc((100%-1.5rem)/2)] lg:w-[calc((100%-3rem)/3)]">
+              <article key={review.id} className="min-w-0 w-[88%] max-w-full shrink-0 snap-start border-l border-primary/60 pl-5 sm:w-[calc((100%-1.5rem)/2)] lg:w-[calc((100%-3rem)/3)]">
                 <div className="flex gap-1 text-primary" aria-label={`${review.rating} out of 5 stars`}>
                   {Array.from({ length: 5 }, (_, index) => (
                     <Star key={index} aria-hidden="true" className={`h-4 w-4 ${index < review.rating ? 'fill-current' : ''}`} />
                   ))}
                 </div>
-                <p className="mt-3 whitespace-pre-line text-sm leading-relaxed text-foreground">&ldquo;{review.review_text}&rdquo;</p>
+                <p className="mt-3 break-words whitespace-pre-line text-sm leading-relaxed text-foreground [overflow-wrap:anywhere]">&ldquo;{review.review_text}&rdquo;</p>
                 {review.images?.length ? (
                   <div className="mt-4 flex flex-wrap gap-2">
                     {review.images.map((image) => isReviewVideo(image) ? (
-                      <video key={image} src={image} controls preload="metadata" aria-label={`Video shared by ${review.reviewer_name}`} className="h-24 max-w-40 border border-border object-cover sm:h-28" />
+                      <video key={image} src={image} controls preload="metadata" aria-label={`Video shared by ${review.reviewer_name}`} className="h-24 max-w-full border border-border object-cover sm:h-28 sm:max-w-40" />
                     ) : (
                       <button
                         key={image}
@@ -91,7 +91,7 @@ export function StoreReviews({ reviews }: StoreReviewsProps) {
                     ))}
                   </div>
                 ) : null}
-                <p className="mt-4 text-sm font-medium text-foreground">{review.reviewer_name}</p>
+                <p className="mt-4 break-words text-sm font-medium text-foreground [overflow-wrap:anywhere]">{review.reviewer_name}</p>
               </article>
             ))}
           </div>

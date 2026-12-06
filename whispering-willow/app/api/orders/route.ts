@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import { DEFAULT_INVENTORY_KEY, getProductPrice } from '@/lib/products'
+import { getInventoryKey, getProductPrice } from '@/lib/products'
 import { getProducts, isProductDatabaseConfigured } from '@/lib/products-server'
 import { getCustomerSession } from '@/lib/customer-auth'
 import { calculateOrderTotal, ORDER_DISCOUNT } from '@/lib/order-pricing'
@@ -102,7 +102,7 @@ export async function POST(request: Request) {
       ) {
         throw new Error(`Choose a valid color for ${product.name}.`)
       }
-      const inventoryKey = sizes.length ? item.selectedSize || '' : DEFAULT_INVENTORY_KEY
+      const inventoryKey = getInventoryKey(item.selectedSize, item.selectedColor)
       if (product.inventory && (product.inventory[inventoryKey] ?? 0) < quantity) {
         throw new Error(`${product.name}${item.selectedSize ? ` (size ${item.selectedSize})` : ''} is out of stock or has insufficient quantity.`)
       }

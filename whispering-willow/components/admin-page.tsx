@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 import { X } from 'lucide-react'
 import { AdminCategoryManager } from '@/components/admin-category-manager'
 import type { StoreCategory } from '@/lib/categories'
-import { DEFAULT_INVENTORY_KEY, PRODUCT_CATEGORIES, type Product } from '@/lib/products'
+import { getInventoryKey, getProductInventoryKeys, PRODUCT_CATEGORIES, type Product } from '@/lib/products'
 import { adminPasswordSessionKey, hasAdminAccess } from '@/lib/admin-browser'
 import { brandCopy } from '@/lib/brand-copy'
 
@@ -41,9 +41,27 @@ export function AdminPage() {
     ...(selectedProduct ? [selectedProduct.category] : []),
   ]))
   const enteredSizes = Array.from(new Set(form.sizes.split(',').map((size) => size.trim()).filter(Boolean)))
-  const inventoryKeys = form.category.toLowerCase() === 'rings' && !enteredSizes.length
+  const enteredColors = Array.from(new Set(form.colors.split(',').map((color) => color.trim()).filter(Boolean)))
+  const inventorySizes: (string | undefined)[] = form.category.toLowerCase() === 'rings' && !enteredSizes.length
     ? ['6', '7', '8']
-    : enteredSizes.length ? enteredSizes : [DEFAULT_INVENTORY_KEY]
+    : enteredSizes.length ? enteredSizes : [undefined]
+  const inventoryOptions = inventorySizes.flatMap((size) => (enteredColors.length ? enteredColors : [undefined]).map((color) => ({
+    key: getInventoryKey(size, color),
+    size,
+    color,
+    label: [
+      size ? `Size ${size}` : 'Product',
+      color,
+    ].filter(Boolean).join(' · '),
+  })))
+  const inventoryKeys = inventoryOptions.map((option) => option.key)
+  const hasSavedInventoryKeys = selectedProduct
+    ? inventoryKeys.every((key) => Object.prototype.hasOwnProperty.call(selectedProduct.inventory || {}, key))
+    : false
+  const shouldSaveInventory = !selectedProduct ||
+    inventoryEdited ||
+    !hasSavedInventoryKeys ||
+    JSON.stringify(inventoryKeys) !== JSON.stringify(getProductInventoryKeys(selectedProduct))
 
   const handleCategoriesChange = (nextCategories: StoreCategory[], oldName?: string, newName?: string) => {
     setCategories(nextCategories)
@@ -194,8 +212,16 @@ export function AdminPage() {
       description: form.description.trim(),
       image: imageUrls[0] || '/placeholder.svg',
       images: imageUrls,
-      ...(!selectedProduct || inventoryEdited ? {
-        inventory: Object.fromEntries(inventoryKeys.map((key) => [key, Number(inventoryCounts[key] ?? 1)])),
+      ...(shouldSaveInventory ? {
+        inventory: Object.fromEntries(inventoryOptions.map(({ key, size, color }) => {
+          const colorIndex = color ? enteredColors.indexOf(color) : -1
+          const legacyKey = getInventoryKey(size)
+          const legacyValue = inventoryCounts[legacyKey]
+          const defaultValue = selectedProduct
+            ? color && colorIndex === 0 ? legacyValue ?? '0' : '0'
+            : '1'
+          return [key, Number(inventoryCounts[key] ?? defaultValue)]
+        })),
       } : {}),
       isBestSeller,
       isActive,
@@ -437,7 +463,7 @@ export function AdminPage() {
               <label className="block text-xs text-muted-foreground">
                 Available colors (comma-separated, optional)
                 <input name="colors" value={form.colors} onChange={handleFormChange} placeholder="e.g. Silver, Gold, Rose Gold" className="mt-1 w-full rounded-xl border border-border bg-card px-3 py-2 text-sm text-foreground outline-none placeholder:text-muted-foreground" />
-                <span className="mt-1 block">Customers must choose a color. Stock is shared across colors.</span>
+                <span className="mt-1 block">Customers must choose a color. Set stock separately for each color and size.</span>
               </label>
               <label className="flex cursor-pointer items-center justify-between gap-4 rounded-xl border border-border bg-card px-3 py-3 text-sm text-foreground">
                 <span>
@@ -453,15 +479,23 @@ export function AdminPage() {
               <fieldset className="rounded-xl border border-border bg-card p-3">
                 <legend className="px-1 text-sm font-medium text-foreground">Inventory quantity</legend>
                 <div className="grid gap-2 sm:grid-cols-2">
-                  {inventoryKeys.map((key) => (
+                  {inventoryOptions.map(({ key, label, size, color }) => {
+                    const legacyKey = getInventoryKey(size)
+                    const colorIndex = color ? enteredColors.indexOf(color) : -1
+                    const defaultValue = selectedProduct
+                      ? color && colorIndex === 0
+                        ? inventoryCounts[legacyKey] ?? '0'
+                        : '0'
+                      : '1'
+                    return (
                     <label key={key} className="flex items-center justify-between gap-3 text-sm text-muted-foreground">
-                      <span>{key === DEFAULT_INVENTORY_KEY ? 'Product' : `Size ${key}`}</span>
-                      <input type="number" min="0" step="1" value={inventoryCounts[key] ?? '1'} onChange={(event) => {
+                      <span>{label}</span>
+                      <input type="number" min="0" step="1" value={inventoryCounts[key] ?? defaultValue} onChange={(event) => {
                         setInventoryCounts((current) => ({ ...current, [key]: event.target.value }))
                         setInventoryEdited(true)
-                      }} aria-label={`Inventory for ${key === DEFAULT_INVENTORY_KEY ? 'product' : `size ${key}`}`} className="w-24 rounded-xl border border-border bg-background px-3 py-2 text-right text-foreground outline-none" />
+                      }} aria-label={`Inventory for ${label}`} className="w-24 rounded-xl border border-border bg-background px-3 py-2 text-right text-foreground outline-none" />
                     </label>
-                  ))}
+                  )})}
                 </div>
               </fieldset>
               <label className="flex items-center gap-3 rounded-xl border border-border bg-card px-3 py-3 text-sm text-foreground">

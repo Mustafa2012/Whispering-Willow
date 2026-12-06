@@ -157,6 +157,33 @@ where coalesce(cardinality(images), 0) = 0 and image is not null and image <> ''
 alter table products add column if not exists sizes text[] default '{}';
 alter table products alter column sizes drop not null;
 
+update public.products as product
+set inventory = (
+  select jsonb_object_agg(
+    coalesce(size, '__default__') || '::color::' || color,
+    to_jsonb(case
+      when color = product.colors[1] then coalesce(
+        (product.inventory->>coalesce(size, '__default__'))::integer,
+        0
+      )
+      else 0
+    end)
+  )
+  from unnest(
+    case
+      when cardinality(coalesce(product.sizes, array[]::text[])) > 0 then product.sizes
+      else array[null::text]
+    end
+  ) as product_sizes(size)
+  cross join unnest(product.colors) as product_colors(color)
+)
+where cardinality(coalesce(product.colors, array[]::text[])) > 0
+  and not exists (
+    select 1
+    from jsonb_object_keys(coalesce(product.inventory, '{}'::jsonb)) as inventory_keys(key)
+    where inventory_keys.key like '%::color::%'
+  );
+
 -- Give existing products one unit for each available size (or one default unit).
 -- Existing inventory values, including explicit zeroes, take precedence.
 update products as product
@@ -244,6 +271,9 @@ begin
   loop
     requested_quantity := nullif(item->>'quantity', '')::integer;
     stock_key := coalesce(nullif(item->>'selected_size', ''), '__default__');
+    if nullif(item->>'selected_color', '') is not null then
+      stock_key := stock_key || '::color::' || (item->>'selected_color');
+    end if;
 
     if requested_quantity is null or requested_quantity < 1 then
       raise exception 'Invalid order item quantity.';
@@ -344,6 +374,9 @@ begin
       end if;
 
       stock_key := coalesce(nullif(order_item.selected_size, ''), '__default__');
+      if nullif(order_item.selected_color, '') is not null then
+        stock_key := stock_key || '::color::' || order_item.selected_color;
+      end if;
 
       if target_status = 'cancelled' then
         update public.products

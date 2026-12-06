@@ -1,7 +1,7 @@
 'use client'
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
-import { DEFAULT_INVENTORY_KEY, getProductPrice, type Product } from '@/lib/products'
+import { getInventoryKey, getProductPrice, type Product } from '@/lib/products'
 
 export type CartItem = Product & { quantity: number; selectedSize?: string; selectedColor?: string }
 
@@ -36,10 +36,8 @@ export function reconcileCartItems(items: CartItem[], products: Product[]): Cart
 
     if (product.sizes?.length) {
       if (!item.selectedSize || !product.sizes.includes(item.selectedSize)) return []
-      if (product.inventory && (product.inventory[item.selectedSize] ?? 0) <= 0) return []
     } else {
       if (item.selectedSize) return []
-      if (product.inventory && (product.inventory[DEFAULT_INVENTORY_KEY] ?? 0) <= 0) return []
     }
 
     if (product.colors?.length) {
@@ -47,6 +45,7 @@ export function reconcileCartItems(items: CartItem[], products: Product[]): Cart
     } else if (item.selectedColor) {
       return []
     }
+    if (product.inventory && (product.inventory[getInventoryKey(item.selectedSize, item.selectedColor)] ?? 0) <= 0) return []
 
     return [{ ...product, selectedSize: item.selectedSize, selectedColor: item.selectedColor, quantity: item.quantity }]
   })

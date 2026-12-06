@@ -4,7 +4,7 @@
 
 From `whispering-willow`, install dependencies with `pnpm install` and run the app with `pnpm dev`.
 
-Create a Supabase project, set the values in `.env.local`, and run all SQL files in `whispering-willow/supabase/migrations` in numeric order through `021_product_colors.sql`. These migrations set up the catalog, orders, discounts, product sizes and color options, multiple product images and best-seller flags, store testimonials, private review-image storage, shipping and payment settings, newsletter subscribers, and authorized admin emails.
+Create a Supabase project, set the values in `.env.local`, and run all SQL files in `whispering-willow/supabase/migrations` in numeric order through `022_color_inventory.sql`. These migrations set up the catalog, orders, discounts, product sizes and color options, multiple product images and best-seller flags, store testimonials, private review-image storage, shipping and payment settings, newsletter subscribers, and authorized admin emails.
 
 Required environment variables are listed in `whispering-willow/.env.example`. Configure `ADMIN_PANEL_USERNAME` and `ADMIN_PANEL_PASSWORD` for username/password access to `/admin`. The `007_admin_emails.sql` migration initially authorizes `mustafaali192012@gmail.com`; apply it before using email access.
 
@@ -16,6 +16,6 @@ Set the server-only `CLEAR_DATA_PASSWORD` in `.env.local` and in your deployment
 
 For customer email OTP login, copy the Supabase `anon` public key from **Project Settings → API** into `SUPABASE_ANON_KEY`. In Supabase, open **Authentication → Providers → Email** and enable the **Email** provider. Customers sign in at `/login`; Supabase emails them a six-digit one-time code, and their orders are linked to their account. In **Authentication → Email Templates**, make sure the Magic Link template includes `{{ .Token }}` so the code is visible. Set the Supabase **Site URL** to your deployed app URL. Redirect URLs are only needed if you also keep the optional magic-link callback enabled.
 
-Customers can place cash-on-delivery orders or upload bank-transfer proof during checkout. Orders are visible to administrators at `/admin/orders`, where their status can be updated. Set product sizes and colors in the inventory editor as comma-separated values; customers select configured options on the product page. Inventory counts are shared across colors and tracked per size.
+Customers can place cash-on-delivery orders or upload bank-transfer proof during checkout. Orders are visible to administrators at `/admin/orders`, where their status can be updated. Set product sizes and colors in the inventory editor as comma-separated values; customers select configured options on the product page. Inventory counts are tracked separately for each size and color combination.
 
 Administrators manage store testimonials at `/admin/reviews`, where they can add drafts with up to three JPEG, PNG, WebP, or GIF images (5 MB each), then publish or remove reviews. Customers with an order can submit a display name, rating, review, and up to three images from `/orders`; the homepage only displays published reviews. Customer submissions remain private until an administrator publishes them. Review images are stored in the private `review-images` bucket and are served using signed URLs.

@@ -8,7 +8,7 @@ import {
   setProductActive,
   updateProduct,
 } from '@/lib/products-server'
-import { DEFAULT_INVENTORY_KEY, type Product } from '@/lib/products'
+import { DEFAULT_INVENTORY_KEY, getInventoryKey, type Product } from '@/lib/products'
 
 function normalizeSizes(value: unknown) {
   if (!Array.isArray(value)) return []
@@ -52,8 +52,10 @@ function normalizeImages(value: unknown, fallback: string) {
   return images.length ? images : [fallback]
 }
 
-function normalizeInventory(value: unknown, sizes: string[]): Record<string, number> | null {
-  const keys = sizes.length ? sizes : [DEFAULT_INVENTORY_KEY]
+function normalizeInventory(value: unknown, sizes: string[], colors: string[]): Record<string, number> | null {
+  const inventorySizes = sizes.length ? sizes : [undefined]
+  const inventoryColors = colors.length ? colors : [undefined]
+  const keys = inventorySizes.flatMap((size) => inventoryColors.map((color) => getInventoryKey(size, color)))
   if (value !== undefined && (!value || typeof value !== 'object' || Array.isArray(value))) return null
   const submitted = value as Record<string, unknown> | undefined
   const inventory: Record<string, number> = {}
@@ -92,7 +94,7 @@ export async function POST(request: Request) {
     const sizes = category?.toLowerCase() === 'rings' && requestedSizes.length === 0 ? ['6', '7', '8'] : requestedSizes
     const colors = normalizeColors(product.colors)
     const images = normalizeImages(product.images, product.image?.trim() || '/placeholder.svg')
-    const inventory = normalizeInventory(product.inventory, sizes)
+    const inventory = normalizeInventory(product.inventory, sizes, colors || [])
     if (product.isActive !== undefined && typeof product.isActive !== 'boolean') {
       return NextResponse.json({ error: 'Choose whether this product should be displayed.' }, { status: 400 })
     }
@@ -190,7 +192,7 @@ export async function PUT(request: Request) {
     const sizes = category?.toLowerCase() === 'rings' && requestedSizes.length === 0 ? ['6', '7', '8'] : requestedSizes
     const colors = normalizeColors(product.colors)
     const images = normalizeImages(product.images, product.image?.trim() || '/placeholder.svg')
-    const inventory = product.inventory === undefined ? undefined : normalizeInventory(product.inventory, sizes)
+    const inventory = product.inventory === undefined ? undefined : normalizeInventory(product.inventory, sizes, colors || [])
     if (product.isActive !== undefined && typeof product.isActive !== 'boolean') {
       return NextResponse.json({ error: 'Choose whether this product should be displayed.' }, { status: 400 })
     }

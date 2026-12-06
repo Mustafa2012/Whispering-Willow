@@ -3,7 +3,7 @@
 import { Minus, Plus, ShoppingBag } from 'lucide-react'
 import { useState } from 'react'
 import Link from 'next/link'
-import { DEFAULT_INVENTORY_KEY, formatPrice, getProductPrice, isProductOutOfStock, slugifyProductName, type Product } from '@/lib/products'
+import { formatPrice, getInventoryKey, getProductPrice, isProductOutOfStock, slugifyProductName, type Product } from '@/lib/products'
 import { useCart } from '@/components/cart-provider'
 
 type ProductDetailProps = {
@@ -23,20 +23,17 @@ export function ProductDetail({ product, bestSellerProducts }: ProductDetailProp
   const [selectedImage, setSelectedImage] = useState(images[0])
   const hasInventory = product.inventory !== undefined
   const allOutOfStock = isProductOutOfStock(product)
-  const stockKey = sizes.length ? selectedSize : DEFAULT_INVENTORY_KEY
+  const stockKey = getInventoryKey(selectedSize || undefined, selectedColor || undefined)
   const selectedStock = product.inventory?.[stockKey] ?? 0
+  const hasSelectedOptions = (!sizes.length || Boolean(selectedSize)) && (!colors.length || Boolean(selectedColor))
   const selectedOutOfStock = hasInventory && (
-    sizes.length
-      ? selectedSize ? selectedStock <= 0 : allOutOfStock
-      : selectedStock <= 0
+    hasSelectedOptions ? selectedStock <= 0 : allOutOfStock
   )
   const availability = product.isActive === false
     ? 'Currently unavailable'
     : allOutOfStock
       ? 'Out of stock'
-      : sizes.length && !selectedSize
-        ? hasInventory ? 'In stock — choose a size' : 'In Stock'
-        : hasInventory ? selectedStock > 0 ? `In Stock (${selectedStock} available)` : 'Out of stock' : 'In Stock'
+      : hasInventory ? selectedOutOfStock ? 'Out of stock' : 'In Stock' : 'In Stock'
 
   const handleAdd = () => {
     if (sizes.length && !selectedSize) return
@@ -101,7 +98,13 @@ export function ProductDetail({ product, bestSellerProducts }: ProductDetailProp
                     <button
                       key={color}
                       type="button"
-                      onClick={() => setSelectedColor(color)}
+                      onClick={() => {
+                        setSelectedColor(color)
+                        if (hasInventory) {
+                          const colorStock = product.inventory?.[getInventoryKey(selectedSize || undefined, color)] ?? 0
+                          setQuantity((value) => Math.min(value, Math.max(1, colorStock)))
+                        }
+                      }}
                       aria-pressed={selectedColor === color}
                       className={`min-h-12 border px-4 text-sm transition-colors ${selectedColor === color ? 'border-foreground bg-foreground text-background' : 'border-border text-foreground hover:border-foreground'}`}
                     >
@@ -117,7 +120,10 @@ export function ProductDetail({ product, bestSellerProducts }: ProductDetailProp
                 <legend className="mb-4 text-sm font-medium uppercase tracking-wide text-foreground">Select size</legend>
                 <div className="flex flex-wrap gap-3">
                   {sizes.map((size) => {
-                    const sizeOutOfStock = hasInventory && (product.inventory?.[size] ?? 0) <= 0
+                    const sizeStockKeys = colors.length && !selectedColor
+                      ? colors.map((color) => getInventoryKey(size, color))
+                      : [getInventoryKey(size, selectedColor || undefined)]
+                    const sizeOutOfStock = hasInventory && sizeStockKeys.every((key) => (product.inventory?.[key] ?? 0) <= 0)
                     return (
                       <button
                         key={size}
@@ -125,7 +131,10 @@ export function ProductDetail({ product, bestSellerProducts }: ProductDetailProp
                         disabled={sizeOutOfStock}
                         onClick={() => {
                           setSelectedSize(size)
-                          if (hasInventory) setQuantity((value) => Math.min(value, Math.max(1, product.inventory?.[size] ?? 0)))
+                          if (hasInventory) {
+                            const sizeStock = product.inventory?.[getInventoryKey(size, selectedColor || undefined)] ?? 0
+                            setQuantity((value) => Math.min(value, Math.max(1, sizeStock)))
+                          }
                         }}
                         aria-pressed={selectedSize === size}
                         className={`grid h-16 min-w-16 place-items-center border px-4 text-base transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${selectedSize === size ? 'border-foreground bg-foreground text-background' : 'border-border text-foreground hover:border-foreground'}`}

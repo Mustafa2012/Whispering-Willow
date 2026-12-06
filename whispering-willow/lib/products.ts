@@ -17,9 +17,20 @@ export type Product = {
 
 export const DEFAULT_INVENTORY_KEY = '__default__'
 
+export function getInventoryKey(size?: string, color?: string) {
+  const sizeKey = size || DEFAULT_INVENTORY_KEY
+  return color ? `${sizeKey}::color::${color}` : sizeKey
+}
+
+export function getProductInventoryKeys(product: Pick<Product, 'sizes' | 'colors'>) {
+  const sizes = product.sizes?.length ? product.sizes : [undefined]
+  const colors = product.colors?.length ? product.colors : [undefined]
+  return sizes.flatMap((size) => colors.map((color) => getInventoryKey(size, color)))
+}
+
 export function isProductOutOfStock(product: Product) {
   if (!product.inventory) return false
-  const stockKeys = product.sizes?.length ? product.sizes : [DEFAULT_INVENTORY_KEY]
+  const stockKeys = getProductInventoryKeys(product)
   return stockKeys.every((key) => (product.inventory?.[key] ?? 0) <= 0)
 }
 
