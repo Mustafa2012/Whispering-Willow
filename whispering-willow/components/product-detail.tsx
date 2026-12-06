@@ -46,7 +46,7 @@ export function ProductDetail({ product, bestSellerProducts }: ProductDetailProp
 
   return (
     <main className="min-h-screen bg-background">
-      <div className="mx-auto max-w-7xl px-5 py-6 sm:px-8 md:py-8">
+      <div className="mx-auto w-full min-w-0 max-w-7xl px-5 py-6 sm:px-8 md:py-8">
         <nav aria-label="Breadcrumb" className="mb-8 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
           <Link href="/" className="hover:text-foreground">Home</Link>
           <span aria-hidden="true">/</span>
@@ -57,13 +57,13 @@ export function ProductDetail({ product, bestSellerProducts }: ProductDetailProp
           <span aria-current="page" className="text-foreground">{product.name}</span>
         </nav>
 
-        <div className="grid items-start gap-10 lg:grid-cols-[minmax(0,1.05fr)_minmax(380px,0.95fr)] lg:gap-14">
-          <div>
+        <div className="grid w-full min-w-0 grid-cols-1 items-start gap-10 lg:grid-cols-[minmax(0,1.05fr)_minmax(380px,0.95fr)] lg:gap-14">
+          <div className="w-full min-w-0">
             <div className="group relative mx-auto aspect-square w-[min(100%,40svh)] cursor-zoom-in overflow-hidden bg-secondary/30 sm:w-full">
               <img src={selectedImage} alt={product.name} className="h-full w-full object-cover transition-transform duration-500 ease-out md:group-hover:scale-150" />
             </div>
             {images.length > 1 ? (
-              <div className="mt-3 flex gap-3 overflow-x-auto pb-2" aria-label="Product images">
+              <div className="mt-3 flex max-w-full gap-3 overflow-x-auto pb-2" aria-label="Product images">
                 {images.map((image, index) => (
                   <button key={`${image}-${index}`} type="button" data-button-shape="square" onClick={() => setSelectedImage(image)} aria-label={`Show product image ${index + 1}`} aria-pressed={selectedImage === image} className={`h-20 w-20 shrink-0 overflow-hidden border-2 transition-colors ${selectedImage === image ? 'border-primary' : 'border-transparent hover:border-border'}`}>
                     <img src={image} alt="" className="h-full w-full object-cover" />
@@ -73,7 +73,7 @@ export function ProductDetail({ product, bestSellerProducts }: ProductDetailProp
             ) : null}
           </div>
 
-          <section className="pb-10 lg:pt-1">
+          <section className="w-full min-w-0 pb-10 lg:pt-1">
             <div className="flex flex-wrap items-center gap-3">
               <p className="text-sm uppercase tracking-[0.18em] text-primary">{product.category}</p>
             </div>
@@ -86,7 +86,7 @@ export function ProductDetail({ product, bestSellerProducts }: ProductDetailProp
               <span aria-hidden="true" className={`h-2.5 w-2.5 rounded-full ${product.isActive === false || selectedOutOfStock ? 'bg-destructive' : 'bg-emerald-500'}`} />
               {availability}
             </p>
-            <p className="mt-8 border-b border-border pb-8 text-base leading-relaxed text-muted-foreground">{product.description}</p>
+            <p className="mt-8 break-words border-b border-border pb-8 text-base leading-relaxed text-muted-foreground">{product.description}</p>
 
             {colors.length ? (
               <fieldset className="mt-8">
