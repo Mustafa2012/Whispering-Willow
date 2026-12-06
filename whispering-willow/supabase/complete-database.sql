@@ -18,6 +18,7 @@ create table if not exists products (
 alter table products add column if not exists is_active boolean not null default true;
 alter table products add column if not exists discounted_price numeric;
 alter table products add column if not exists images text[] default '{}';
+alter table products add column if not exists colors text[] not null default '{}';
 alter table products add column if not exists is_best_seller boolean not null default false;
 alter table products add column if not exists inventory jsonb not null default '{}'::jsonb;
 alter table products alter column price type numeric using regexp_replace(price::text, '[^0-9.]', '', 'g')::numeric;
@@ -212,6 +213,7 @@ create table if not exists order_items (
 );
 
 alter table order_items add column if not exists selected_size text;
+alter table order_items add column if not exists selected_color text;
 
 -- ===== Inventory-safe order creation =====
 create or replace function public.create_order_with_inventory(
@@ -292,7 +294,7 @@ begin
   returning id, order_number into created_order_id, created_order_number;
 
   insert into public.order_items (
-    order_id, product_id, name, price, quantity, selected_size, total
+    order_id, product_id, name, price, quantity, selected_size, selected_color, total
   )
   select
     created_order_id,
@@ -301,6 +303,7 @@ begin
     (item->>'price')::numeric,
     (item->>'quantity')::integer,
     nullif(item->>'selected_size', ''),
+    nullif(item->>'selected_color', ''),
     (item->>'total')::numeric
   from jsonb_array_elements(order_items_payload) as order_items(item);
 

@@ -17,6 +17,20 @@ function normalizeSizes(value: unknown) {
     .filter(Boolean)))
 }
 
+function normalizeColors(value: unknown): string[] | null {
+  if (value === undefined) return []
+  if (!Array.isArray(value)) return null
+
+  const colors: string[] = []
+  for (const option of value) {
+    if (typeof option !== 'string') return null
+    const color = option.trim()
+    if (!color || color.length > 40) return null
+    if (!colors.some((existing) => existing.toLowerCase() === color.toLowerCase())) colors.push(color)
+  }
+  return colors.length <= 20 ? colors : null
+}
+
 function validSizes(sizes: string[]) {
   return sizes.length <= 20 && sizes.every((size) => size.length <= 30)
 }
@@ -75,12 +89,13 @@ export async function POST(request: Request) {
     const description = product.description?.trim()
     const requestedSizes = normalizeSizes(product.sizes)
     const sizes = category?.toLowerCase() === 'rings' && requestedSizes.length === 0 ? ['6', '7', '8'] : requestedSizes
+    const colors = normalizeColors(product.colors)
     const images = normalizeImages(product.images, product.image?.trim() || '/placeholder.svg')
     const inventory = normalizeInventory(product.inventory, sizes)
 
-    if (!name || !category || !description || !validSizes(sizes) || !inventory || !validProductPrices(product.price, product.discountedPrice)) {
+    if (!name || !category || !description || !validSizes(sizes) || !colors || !inventory || !validProductPrices(product.price, product.discountedPrice)) {
       return NextResponse.json(
-        { error: 'Enter a name, category, description, valid prices, inventory quantities, and up to 20 valid size options. A discounted price must be greater than zero and lower than the original price.' },
+        { error: 'Enter a name, category, description, valid prices, inventory quantities, and up to 20 valid size and color options. A discounted price must be greater than zero and lower than the original price.' },
         { status: 400 },
       )
     }
@@ -94,6 +109,7 @@ export async function POST(request: Request) {
       image: images[0],
       images,
       sizes,
+      colors,
       inventory,
       isBestSeller: product.isBestSeller === true,
     })
@@ -144,12 +160,13 @@ export async function PUT(request: Request) {
     const description = product.description?.trim()
     const requestedSizes = normalizeSizes(product.sizes)
     const sizes = category?.toLowerCase() === 'rings' && requestedSizes.length === 0 ? ['6', '7', '8'] : requestedSizes
+    const colors = normalizeColors(product.colors)
     const images = normalizeImages(product.images, product.image?.trim() || '/placeholder.svg')
     const inventory = product.inventory === undefined ? undefined : normalizeInventory(product.inventory, sizes)
 
-    if (typeof id !== 'number' || !Number.isInteger(id) || !name || !category || !description || !validSizes(sizes) || (product.inventory !== undefined && !inventory) || !validProductPrices(product.price, product.discountedPrice)) {
+    if (typeof id !== 'number' || !Number.isInteger(id) || !name || !category || !description || !validSizes(sizes) || !colors || (product.inventory !== undefined && !inventory) || !validProductPrices(product.price, product.discountedPrice)) {
       return NextResponse.json(
-        { error: 'Product ID, name, category, description, valid prices, inventory quantities, and up to 20 valid size options are required. A discounted price must be greater than zero and lower than the original price.' },
+        { error: 'Product ID, name, category, description, valid prices, inventory quantities, and up to 20 valid size and color options are required. A discounted price must be greater than zero and lower than the original price.' },
         { status: 400 },
       )
     }
@@ -163,6 +180,7 @@ export async function PUT(request: Request) {
       image: images[0],
       images,
       sizes,
+      colors,
       ...(inventory ? { inventory } : {}),
       isBestSeller: product.isBestSeller === true,
     })

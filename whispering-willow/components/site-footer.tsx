@@ -4,6 +4,7 @@ import { INSTAGRAM_HANDLE, INSTAGRAM_URL } from '@/lib/products'
 import { AdminAccess } from '@/components/admin-access'
 import { CONTACT_EMAIL, CONTACT_PHONE, FORMATTED_CONTACT_PHONE, WHATSAPP_URL } from '@/lib/contact-details'
 import type { StoreCategory } from '@/lib/categories'
+import { brandCopy } from '@/lib/brand-copy'
 
 type SiteFooterProps = {
   categories: StoreCategory[]
@@ -17,7 +18,7 @@ export function SiteFooter({ categories }: SiteFooterProps) {
           <div>
             <a href="/" className="inline-flex items-center gap-3" aria-label="Whispering Willow home">
               <Image src="/whispering-willow-logo.png" alt="" width={58} height={58} className="h-14 w-14 rounded-full object-cover" />
-              <span className="font-serif text-2xl text-primary-foreground">Whispering Willow</span>
+              <span className="font-serif text-2xl">{brandCopy('Whispering Willow')}</span>
             </a>
             <div className="mt-5 flex flex-wrap items-start gap-3 text-primary-foreground/80">
               <a href={`tel:${CONTACT_PHONE}`} aria-label={`Call ${FORMATTED_CONTACT_PHONE}`} title={FORMATTED_CONTACT_PHONE} className="inline-flex h-10 w-10 items-center justify-center border border-primary-foreground/25 transition-colors hover:border-primary-foreground hover:text-primary-foreground">
@@ -62,7 +63,7 @@ export function SiteFooter({ categories }: SiteFooterProps) {
         </div>
 
         <div className="flex flex-col justify-between gap-4 pt-5 text-xs text-primary-foreground/60 sm:flex-row sm:items-center">
-          <p>© {new Date().getFullYear()} Whispering Willow. All rights reserved.</p>
+          <p>© {new Date().getFullYear()} {brandCopy('Whispering Willow')}. All rights reserved.</p>
           <AdminAccess />
         </div>
       </div>

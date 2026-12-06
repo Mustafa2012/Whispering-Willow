@@ -47,6 +47,8 @@ export function CartDrawer({ isOpen, onClose }: CartDrawerProps) {
                   <div className="min-w-0 flex-1">
                     <div className="flex justify-between gap-2"><h3 className="truncate font-serif text-lg text-foreground">{item.name}</h3><button type="button" onClick={() => removeItem(itemKey)} aria-label={`Remove ${item.name}`} className="text-muted-foreground hover:text-destructive"><Trash2 className="h-4 w-4" /></button></div>
                     <p className="mt-1 text-sm text-muted-foreground">{formatPrice(getProductPrice(item))}</p>
+                    {item.selectedColor ? <p className="mt-1 text-xs text-muted-foreground">Color: {item.selectedColor}</p> : null}
+                    {item.selectedSize ? <p className="mt-1 text-xs text-muted-foreground">Size: {item.selectedSize}</p> : null}
                     <div className="mt-3 flex items-center gap-2">
                       <button type="button" onClick={() => updateQuantity(itemKey, item.quantity - 1)} aria-label={`Decrease ${item.name} quantity`} className="rounded-full border border-border p-1.5 hover:bg-secondary"><Minus className="h-3.5 w-3.5" /></button>
                       <span className="min-w-5 text-center text-sm">{item.quantity}</span>

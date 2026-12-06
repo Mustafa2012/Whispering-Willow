@@ -2,6 +2,7 @@ import Image from 'next/image'
 import { AtSign, Mail, MessageCircle } from 'lucide-react'
 import { INSTAGRAM_URL } from '@/lib/products'
 import { CONTACT_EMAIL, WHATSAPP_URL } from '@/lib/contact-details'
+import { brandCopy } from '@/lib/brand-copy'
 
 export function Story() {
   return (
@@ -14,8 +15,7 @@ export function Story() {
           </h1>
           <div className="mt-6 space-y-5 text-lg leading-relaxed text-foreground/80 text-pretty">
             <p>
-              Whispering Willow started with a frustration we think every girl
-              knows.
+              {brandCopy('Whispering Willow started with a frustration we think every girl knows.')}
             </p>
             <p>
               Beautiful jewellery that tarnished within a week.

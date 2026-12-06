@@ -6,6 +6,7 @@ import { AdminCategoryManager } from '@/components/admin-category-manager'
 import type { StoreCategory } from '@/lib/categories'
 import { DEFAULT_INVENTORY_KEY, PRODUCT_CATEGORIES, type Product } from '@/lib/products'
 import { adminPasswordSessionKey, hasAdminAccess } from '@/lib/admin-browser'
+import { brandCopy } from '@/lib/brand-copy'
 
 const emptyForm = {
   name: '',
@@ -14,6 +15,7 @@ const emptyForm = {
   discountedPrice: '',
   description: '',
   sizes: '',
+  colors: '',
 }
 
 type ProductForm = typeof emptyForm
@@ -155,6 +157,7 @@ export function AdminPage() {
       discountedPrice: product.discountedPrice == null ? '' : String(product.discountedPrice),
       description: product.description,
       sizes: product.sizes?.join(', ') || '',
+      colors: product.colors?.join(', ') || '',
     })
     setImageUrls(product.images?.length ? product.images : [product.image || '/placeholder.svg'])
     setInventoryCounts(Object.fromEntries(Object.entries(product.inventory || {}).map(([size, quantity]) => [size, String(quantity)])))
@@ -192,6 +195,7 @@ export function AdminPage() {
       } : {}),
       isBestSeller,
       sizes: Array.from(new Set(form.sizes.split(',').map((size) => size.trim()).filter(Boolean))),
+      colors: Array.from(new Set(form.colors.split(',').map((color) => color.trim()).filter(Boolean))),
     }
 
     if (product.inventory && Object.values(product.inventory).some((quantity) => !Number.isInteger(quantity) || quantity < 0)) {
@@ -284,7 +288,7 @@ export function AdminPage() {
             <p className="mt-4 text-xs uppercase tracking-[0.24em] text-primary">Admin</p>
             <h1 className="mt-2 font-serif text-5xl text-foreground md:text-6xl">Inventory</h1>
             <p className="mt-3 max-w-xl text-muted-foreground">
-              Keep the shared Whispering Willow catalog current.
+              {brandCopy('Keep the shared Whispering Willow catalog current.')}
             </p>
           </div>
           <div className="flex flex-wrap gap-3">
@@ -381,6 +385,11 @@ export function AdminPage() {
                 <input name="discountedPrice" type="number" min="0.01" step="any" value={form.discountedPrice} onChange={handleFormChange} placeholder="PKR" className="mt-1 w-full rounded-xl border border-border bg-card px-3 py-2 text-sm text-foreground outline-none placeholder:text-muted-foreground" />
               </label>
               <input name="sizes" value={form.sizes} onChange={handleFormChange} placeholder="Sizes (comma-separated, optional)" className="w-full rounded-xl border border-border bg-card px-3 py-2 text-sm text-foreground outline-none placeholder:text-muted-foreground" />
+              <label className="block text-xs text-muted-foreground">
+                Available colors (comma-separated, optional)
+                <input name="colors" value={form.colors} onChange={handleFormChange} placeholder="e.g. Silver, Gold, Rose Gold" className="mt-1 w-full rounded-xl border border-border bg-card px-3 py-2 text-sm text-foreground outline-none placeholder:text-muted-foreground" />
+                <span className="mt-1 block">Customers must choose a color. Stock is shared across colors.</span>
+              </label>
               <fieldset className="rounded-xl border border-border bg-card p-3">
                 <legend className="px-1 text-sm font-medium text-foreground">Inventory quantity</legend>
                 <div className="grid gap-2 sm:grid-cols-2">

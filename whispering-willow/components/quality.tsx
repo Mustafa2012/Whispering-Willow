@@ -1,5 +1,6 @@
 import Image from 'next/image'
 import { Droplets, Sparkles, ShieldCheck, Gem } from 'lucide-react'
+import { brandCopy } from '@/lib/brand-copy'
 
 const features = [
   {
@@ -79,7 +80,7 @@ export function Quality() {
         <div className="grid grid-cols-2 bg-secondary/40 text-sm font-medium tracking-wide">
           <div className="px-6 py-4 text-muted-foreground">Other Jewelry</div>
           <div className="border-l border-border/70 px-6 py-4 text-primary">
-            Whispering Willow (316L)
+            {brandCopy('Whispering Willow')} (316L)
           </div>
         </div>
         {comparison.map((row, i) => (

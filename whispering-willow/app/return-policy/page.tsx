@@ -6,6 +6,7 @@ import { INSTAGRAM_URL } from '@/lib/products'
 import { CONTACT_EMAIL, WHATSAPP_URL } from '@/lib/contact-details'
 import { getCategories } from '@/lib/categories-server'
 import { getShippingSettings } from '@/lib/shipping-settings-server'
+import { brandCopy } from '@/lib/brand-copy'
 
 export const metadata: Metadata = {
   title: 'Exchange & Return Policy | Whispering Willow',
@@ -75,21 +76,20 @@ export default async function ReturnPolicyPage() {
         announcementBarEnabled={shippingSettings.announcementBarEnabled}
         freeShippingEnabled={shippingSettings.freeShippingEnabled}
         freeShippingThreshold={shippingSettings.freeShippingThreshold}
+        giftPackagingEnabled={shippingSettings.giftPackagingEnabled}
         categories={categories}
       />
       <main className="bg-secondary/30 text-[#2d3933]">
         <div className="mx-auto max-w-[1000px] px-6 py-16 md:px-8 md:py-24">
           <header className="border-b border-[#c8d1c4] pb-12 text-center md:pb-16">
             <p className="font-sans text-[0.72rem] uppercase tracking-[0.38em] text-[#7d8d7d]">
-              Whispering Willow
+              {brandCopy('Whispering Willow')}
             </p>
             <h1 className="mt-6 font-serif text-[clamp(3rem,6vw,6rem)] leading-[0.95] tracking-[-0.04em]">
               Exchange &amp; Return Policy
             </h1>
             <p className="mx-auto mt-6 max-w-[700px] text-base leading-relaxed text-[#425047] md:text-lg">
-              At Whispering Willow, we want you to love every little piece you
-              receive. Please read our exchange and return policy before placing
-              your order.
+              {brandCopy('At Whispering Willow, we want you to love every little piece you receive. Please read our exchange and return policy before placing your order.')}
             </p>
             <span className="mt-5 inline-block text-2xl" aria-label="Brown heart">
               🤎
@@ -104,7 +104,7 @@ export default async function ReturnPolicyPage() {
                 </h2>
                 <div className="mt-4 space-y-3 text-[0.98rem] leading-7 text-[#425047] md:text-base md:leading-8">
                   {section.paragraphs.map((paragraph) => (
-                    <p key={paragraph}>{paragraph}</p>
+                    <p key={paragraph}>{brandCopy(paragraph)}</p>
                   ))}
                 </div>
               </section>
@@ -116,8 +116,7 @@ export default async function ReturnPolicyPage() {
               A Little Note From Us 🤎
             </h2>
             <p className="mx-auto mt-4 max-w-[700px] text-base leading-relaxed text-[#425047] md:text-lg">
-              Every order is packed with love and care. Thank you for supporting
-              our business and being a part of the Whispering Willow journey. 🌿
+              {brandCopy('Every order is packed with love and care. Thank you for supporting our business and being a part of the Whispering Willow journey. 🌿')}
             </p>
             <p className="mt-6 text-sm leading-relaxed text-[#425047] md:text-base">
               For any questions or exchange requests, contact us through our

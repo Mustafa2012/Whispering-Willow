@@ -1,6 +1,6 @@
  'use client'
 
-import { ArrowLeft, ArrowRight, ShoppingBag, SlidersHorizontal } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Search, ShoppingBag, SlidersHorizontal } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import { formatPrice, getProductPrice, isProductOutOfStock, PRODUCT_CATEGORIES, slugifyProductName, type Product } from '@/lib/products'
@@ -55,8 +55,8 @@ function ProductCard({ product, added, onAdd, widthClassName }: ProductCardProps
           </span>
           {isProductOutOfStock(product) ? (
             <span className="w-full rounded-full bg-muted px-2 py-1.5 text-center text-[10px] tracking-wide text-muted-foreground sm:w-auto sm:px-3 sm:text-xs">Out of stock</span>
-          ) : product.sizes?.length ? (
-            <Link href={`/products/${slugifyProductName(product.name)}`} className="w-full rounded-full bg-primary px-2 py-1.5 text-center text-[10px] tracking-wide text-primary-foreground transition-opacity hover:opacity-90 sm:w-auto sm:px-3 sm:text-xs">Choose size</Link>
+          ) : product.sizes?.length || product.colors?.length ? (
+            <Link href={`/products/${slugifyProductName(product.name)}`} className="w-full rounded-full bg-primary px-2 py-1.5 text-center text-[10px] tracking-wide text-primary-foreground transition-opacity hover:opacity-90 sm:w-auto sm:px-3 sm:text-xs">Choose options</Link>
           ) : (
             <button type="button" onClick={onAdd} className={`relative w-full overflow-hidden rounded-full px-2 py-1.5 text-[10px] tracking-wide transition-colors sm:w-auto sm:px-3 sm:py-1.5 sm:text-xs ${added ? 'bg-card text-card-foreground' : 'bg-primary text-primary-foreground hover:opacity-90'}`}>
               <span className={added ? 'opacity-0' : 'opacity-100'}>Add to cart</span>
@@ -73,6 +73,7 @@ export function ProductGrid({ products, categories: storeCategories }: ProductGr
   const { addItem } = useCart()
   const [category, setCategory] = useState('All')
   const [sort, setSort] = useState('newest')
+  const [search, setSearch] = useState('')
   const [filtersOpen, setFiltersOpen] = useState(false)
   const [addedProductName, setAddedProductName] = useState<string | null>(null)
   const addedTimeout = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -92,7 +93,10 @@ export function ProductGrid({ products, categories: storeCategories }: ProductGr
   const filteredProducts = useMemo(() => {
     const filtered = products.filter((product) => {
       const matchesCategory = category === 'All' || product.category === category
-      return product.isActive !== false && matchesCategory
+      const searchTerm = search.trim().toLowerCase()
+      const matchesSearch = !searchTerm || [product.name, product.category, product.description]
+        .some((value) => value.toLowerCase().includes(searchTerm))
+      return product.isActive !== false && matchesCategory && matchesSearch
     })
 
     return [...filtered].sort((left, right) => {
@@ -107,7 +111,7 @@ export function ProductGrid({ products, categories: storeCategories }: ProductGr
       if (sort === 'name') return left.name.localeCompare(right.name)
       return products.indexOf(left) - products.indexOf(right)
     })
-  }, [category, products, sort])
+  }, [category, products, search, sort])
   const bestSellers = products.filter((product) => product.isActive !== false && product.isBestSeller)
 
   const handleAddToCart = (product: Product) => {
@@ -120,7 +124,7 @@ export function ProductGrid({ products, categories: storeCategories }: ProductGr
   return (
     <section id="shop" className="bg-secondary/30">
       <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 md:py-16">
-        {bestSellers.length > 0 ? (
+        {bestSellers.length > 0 && !search.trim() ? (
           <section aria-labelledby="best-sellers-heading" className="mb-12">
             <div className="mb-5 flex items-center justify-between border-b border-border/70 pb-3">
               <h2 id="best-sellers-heading" className="font-serif text-3xl text-foreground">
@@ -149,7 +153,18 @@ export function ProductGrid({ products, categories: storeCategories }: ProductGr
             </button>
             <span className="text-sm text-muted-foreground">{filteredProducts.length} products</span>
           </div>
-          <div className="ml-auto flex items-center gap-2">
+          <div className="ml-auto flex min-w-0 items-center gap-2">
+            <label className="flex min-w-0 items-center gap-2 rounded-full border border-border bg-background px-3">
+              <Search className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+              <span className="sr-only">Search products</span>
+              <input
+                type="search"
+                value={search}
+                onChange={(event) => setSearch(event.target.value)}
+                placeholder="Search products"
+                className="w-28 min-w-0 bg-transparent py-2 text-sm text-foreground outline-none placeholder:text-muted-foreground sm:w-44"
+              />
+            </label>
             <label>
               <span className="sr-only">Sort products</span>
               <select value={sort} onChange={(event) => setSort(event.target.value)} className="max-w-40 border-0 bg-transparent py-2 pl-2 pr-7 text-sm text-foreground outline-none focus:ring-0">

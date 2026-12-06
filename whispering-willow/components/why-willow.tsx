@@ -1,4 +1,5 @@
 import Image from 'next/image'
+import { brandCopy } from '@/lib/brand-copy'
 
 export function WhyWillow() {
   return (
@@ -18,7 +19,7 @@ export function WhyWillow() {
 
         <div>
           <span className="text-xs uppercase tracking-[0.25em] text-primary">
-            Why Whispering Willow?
+            Why {brandCopy('Whispering Willow')}?
           </span>
           <h2 className="mt-3 font-serif text-4xl leading-tight tracking-tight text-balance text-foreground md:text-5xl">
             A willow bends, but never breaks.
@@ -29,7 +30,7 @@ export function WhyWillow() {
               spirit behind everything we curate.
             </p>
             <p>
-              Whispering Willow is for the woman who doesn&apos;t need to be loud
+              {brandCopy('Whispering Willow')} is for the woman who doesn&apos;t need to be loud
               to be remembered. Jewelry that doesn&apos;t fade, made not to shout,
               but to stay — to be felt, and to be passed down.
             </p>

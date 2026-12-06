@@ -22,6 +22,7 @@ export async function getProducts(): Promise<Product[]> {
     Authorization: `Bearer ${supabaseServiceRoleKey}`,
   }
   let hasSizesColumn = true
+  let hasColorsColumn = true
   let hasImagesColumn = true
   let hasBestSellerColumn = true
   let hasInventoryColumn = true
@@ -31,6 +32,7 @@ export async function getProducts(): Promise<Product[]> {
     if (hasDiscountedPriceColumn) columns.push('discounted_price')
     if (hasImagesColumn) columns.push('images')
     if (hasSizesColumn) columns.push('sizes')
+    if (hasColorsColumn) columns.push('colors')
     if (hasBestSellerColumn) columns.push('is_best_seller')
     if (hasInventoryColumn) columns.push('inventory')
     return fetch(`${supabaseUrl}/rest/v1/products?select=${columns.join(',')}&order=created_at.desc`, {
@@ -43,17 +45,19 @@ export async function getProducts(): Promise<Product[]> {
   while (!response.ok && (response.status === 400 || response.status === 404)) {
     const errorBody = await response.text()
     const missingSizes: boolean = hasSizesColumn && /\bsizes\b/i.test(errorBody)
+    const missingColors: boolean = hasColorsColumn && /\bcolors\b/i.test(errorBody)
     const missingImages: boolean = hasImagesColumn && /\bimages\b/i.test(errorBody)
     const missingBestSeller: boolean = hasBestSellerColumn && /\bis_best_seller\b/i.test(errorBody)
     const missingInventory: boolean = hasInventoryColumn && /\binventory\b/i.test(errorBody)
     const missingDiscountedPrice: boolean = hasDiscountedPriceColumn && /\bdiscounted_price\b/i.test(errorBody)
-    if (!missingSizes && !missingImages && !missingBestSeller && !missingInventory && !missingDiscountedPrice) {
+    if (!missingSizes && !missingColors && !missingImages && !missingBestSeller && !missingInventory && !missingDiscountedPrice) {
       if (/does not exist|relation .*products|not found/i.test(errorBody)) {
         return defaultProducts
       }
       throw new Error(`Supabase products request failed with status ${response.status}.`)
     }
     hasSizesColumn = hasSizesColumn && !missingSizes
+    hasColorsColumn = hasColorsColumn && !missingColors
     hasImagesColumn = hasImagesColumn && !missingImages
     hasBestSellerColumn = hasBestSellerColumn && !missingBestSeller
     hasInventoryColumn = hasInventoryColumn && !missingInventory
@@ -73,6 +77,7 @@ export async function getProducts(): Promise<Product[]> {
         image: images[0],
         images,
         sizes: hasSizesColumn && product.sizes?.length ? product.sizes : product.category === 'Rings' ? ['6', '7', '8'] : [],
+        colors: hasColorsColumn ? product.colors ?? [] : [],
         isBestSeller: hasBestSellerColumn ? is_best_seller ?? false : false,
         isActive: is_active ?? true,
       }
@@ -86,7 +91,7 @@ export async function getProducts(): Promise<Product[]> {
     return storedProducts
   }
 
-  const seedRows = defaultProducts.map(({ name, category, price, description, image, images, sizes }) => ({
+  const seedRows = defaultProducts.map(({ name, category, price, description, image, images, sizes, colors }) => ({
     name,
     category,
     price,
@@ -94,6 +99,7 @@ export async function getProducts(): Promise<Product[]> {
     image,
     ...(hasImagesColumn ? { images: images?.length ? images : [image] } : {}),
     ...(hasSizesColumn ? { sizes: sizes ?? [] } : {}),
+    ...(hasColorsColumn ? { colors: colors ?? [] } : {}),
     ...(hasBestSellerColumn ? { is_best_seller: false } : {}),
     ...(hasInventoryColumn ? {
       inventory: Object.fromEntries((sizes?.length ? sizes : [DEFAULT_INVENTORY_KEY]).map((key) => [key, 1])),

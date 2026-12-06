@@ -16,6 +16,7 @@ export default async function OurStoryPage() {
         announcementBarEnabled={shippingSettings.announcementBarEnabled}
         freeShippingEnabled={shippingSettings.freeShippingEnabled}
         freeShippingThreshold={shippingSettings.freeShippingThreshold}
+        giftPackagingEnabled={shippingSettings.giftPackagingEnabled}
         categories={categories}
       />
       <main className="bg-background">

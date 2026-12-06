@@ -3,17 +3,17 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { DEFAULT_INVENTORY_KEY, getProductPrice, type Product } from '@/lib/products'
 
-export type CartItem = Product & { quantity: number; selectedSize?: string }
+export type CartItem = Product & { quantity: number; selectedSize?: string; selectedColor?: string }
 
-export function getCartItemKey(item: Pick<CartItem, 'id' | 'name' | 'selectedSize'>) {
-  return `${item.id ?? item.name}::${item.selectedSize || ''}`
+export function getCartItemKey(item: Pick<CartItem, 'id' | 'name' | 'selectedSize' | 'selectedColor'>) {
+  return `${item.id ?? item.name}::${item.selectedSize || ''}::${item.selectedColor || ''}`
 }
 
 type CartContextValue = {
   items: CartItem[]
   itemCount: number
   subtotal: number
-  addItem: (product: Product, selectedSize?: string, quantity?: number) => void
+  addItem: (product: Product, selectedSize?: string, quantity?: number, selectedColor?: string) => void
   updateQuantity: (itemKey: string, quantity: number) => void
   removeItem: (itemKey: string) => void
   clearCart: () => void
@@ -42,7 +42,13 @@ export function reconcileCartItems(items: CartItem[], products: Product[]): Cart
       if (product.inventory && (product.inventory[DEFAULT_INVENTORY_KEY] ?? 0) <= 0) return []
     }
 
-    return [{ ...product, selectedSize: item.selectedSize, quantity: item.quantity }]
+    if (product.colors?.length) {
+      if (!item.selectedColor || !product.colors.includes(item.selectedColor)) return []
+    } else if (item.selectedColor) {
+      return []
+    }
+
+    return [{ ...product, selectedSize: item.selectedSize, selectedColor: item.selectedColor, quantity: item.quantity }]
   })
 }
 
@@ -110,13 +116,13 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     items,
     itemCount: items.reduce((total, item) => total + item.quantity, 0),
     subtotal: items.reduce((total, item) => total + getProductPrice(item) * item.quantity, 0),
-    addItem: (product, selectedSize, quantity = 1) => setItems((current) => {
-      const itemKey = getCartItemKey({ ...product, selectedSize })
+    addItem: (product, selectedSize, quantity = 1, selectedColor) => setItems((current) => {
+      const itemKey = getCartItemKey({ ...product, selectedSize, selectedColor })
       const existing = current.find((item) => getCartItemKey(item) === itemKey)
       if (existing) {
         return current.map((item) => getCartItemKey(item) === itemKey ? { ...item, quantity: item.quantity + quantity } : item)
       }
-      return [...current, { ...product, selectedSize, quantity }]
+      return [...current, { ...product, selectedSize, selectedColor, quantity }]
     }),
     updateQuantity: (itemKey, quantity) => setItems((current) => quantity > 0
       ? current.map((item) => getCartItemKey(item) === itemKey ? { ...item, quantity } : item)

@@ -1,5 +1,6 @@
 import { ChevronDown, Mail, MessageCircle } from 'lucide-react'
 import { CONTACT_EMAIL, WHATSAPP_URL } from '@/lib/contact-details'
+import { brandCopy } from '@/lib/brand-copy'
 
 const faqs = [
   {
@@ -39,7 +40,7 @@ export function FaqSection() {
             Frequently Asked Questions
           </h2>
           <p className="mx-auto mt-8 max-w-[880px] text-[1.05rem] leading-relaxed text-[#425047] md:text-[1.35rem] md:leading-[1.6]">
-            Everything you need to know about wearing, caring for, and choosing your everyday Whispering Willow jewelry.
+            {brandCopy('Everything you need to know about wearing, caring for, and choosing your everyday Whispering Willow jewelry.')}
           </p>
         </div>
 
@@ -65,7 +66,7 @@ export function FaqSection() {
                   </span>
                 </summary>
                 <div className="pb-6 pr-12 text-base leading-7 text-[#425047] md:text-lg md:leading-8">
-                  {faq.answer}
+                  {brandCopy(faq.answer)}
                 </div>
               </details>
             ))}

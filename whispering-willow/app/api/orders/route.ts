@@ -17,7 +17,7 @@ type OrderRequest = {
   proofUrl?: string
   notes?: string
   giftPackaging?: boolean
-  items?: Array<{ name?: string; quantity?: number; selectedSize?: string }>
+  items?: Array<{ name?: string; quantity?: number; selectedSize?: string; selectedColor?: string }>
 }
 
 const supabaseUrl = process.env.SUPABASE_URL?.replace(/\/+$/, '').replace(/\/rest\/v1$/, '')
@@ -41,10 +41,10 @@ export async function GET(request: Request) {
   if (orders.length === 0) return NextResponse.json([])
 
   const orderIds = orders.map((order) => order.id).join(',')
-  const itemsResponse = await fetch(`${supabaseUrl}/rest/v1/order_items?select=order_id,name,price,quantity,total,selected_size&order_id=in.(${orderIds})`, { headers, cache: 'no-store' })
+  const itemsResponse = await fetch(`${supabaseUrl}/rest/v1/order_items?select=order_id,name,price,quantity,total,selected_size,selected_color&order_id=in.(${orderIds})`, { headers, cache: 'no-store' })
   if (itemsResponse.status === 404) return NextResponse.json({ error: 'Order tables are not set up yet. Run supabase/migrations/001_store.sql in your Supabase SQL editor.' }, { status: 503 })
   if (!itemsResponse.ok) return NextResponse.json({ error: 'Unable to load order items.' }, { status: 500 })
-  const items = await itemsResponse.json() as Array<{ order_id: number; name: string; price: number; quantity: number; total: number; selected_size?: string | null }>
+  const items = await itemsResponse.json() as Array<{ order_id: number; name: string; price: number; quantity: number; total: number; selected_size?: string | null; selected_color?: string | null }>
 
   return NextResponse.json(orders.map((order) => ({ ...order, items: items.filter((item) => item.order_id === order.id) })))
 }
@@ -95,12 +95,19 @@ export async function POST(request: Request) {
       if ((sizes.length && (!item.selectedSize || !sizes.includes(item.selectedSize))) || (!sizes.length && item.selectedSize)) {
         throw new Error(`Choose a valid size for ${product.name}.`)
       }
+      const colors = product.colors || []
+      if (
+        (colors.length && (typeof item.selectedColor !== 'string' || !colors.includes(item.selectedColor))) ||
+        (!colors.length && item.selectedColor !== undefined)
+      ) {
+        throw new Error(`Choose a valid color for ${product.name}.`)
+      }
       const inventoryKey = sizes.length ? item.selectedSize || '' : DEFAULT_INVENTORY_KEY
       if (product.inventory && (product.inventory[inventoryKey] ?? 0) < quantity) {
         throw new Error(`${product.name}${item.selectedSize ? ` (size ${item.selectedSize})` : ''} is out of stock or has insufficient quantity.`)
       }
       const price = getProductPrice(product)
-      return { product_id: product.id, name: product.name, price, quantity, selected_size: item.selectedSize || null, total: price * quantity }
+      return { product_id: product.id, name: product.name, price, quantity, selected_size: item.selectedSize || null, selected_color: item.selectedColor || null, total: price * quantity }
     })
     const subtotal = orderItems.reduce((sum, item) => sum + item.total, 0)
     const deliveryCharge = calculateShippingCharge(subtotal, shippingSettings)

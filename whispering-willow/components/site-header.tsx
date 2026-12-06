@@ -21,10 +21,11 @@ type SiteHeaderProps = {
   announcementBarEnabled: boolean
   freeShippingEnabled: boolean
   freeShippingThreshold: number
+  giftPackagingEnabled: boolean
   categories: StoreCategory[]
 }
 
-export function SiteHeader({ announcementBarEnabled, freeShippingEnabled, freeShippingThreshold, categories }: SiteHeaderProps) {
+export function SiteHeader({ announcementBarEnabled, freeShippingEnabled, freeShippingThreshold, giftPackagingEnabled, categories }: SiteHeaderProps) {
   const [open, setOpen] = useState(false)
   const [shopOpen, setShopOpen] = useState(false)
   const [cartOpen, setCartOpen] = useState(false)
@@ -212,6 +213,9 @@ export function SiteHeader({ announcementBarEnabled, freeShippingEnabled, freeSh
                 </ul>
               ) : null}
             </li>
+            {giftPackagingEnabled ? (
+              <li className="text-base tracking-wide text-muted-foreground">Gift Packaging</li>
+            ) : null}
             {links.map((link) => (
               <li key={link.href}>
                 <a

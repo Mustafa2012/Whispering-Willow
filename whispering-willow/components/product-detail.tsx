@@ -14,9 +14,11 @@ type ProductDetailProps = {
 export function ProductDetail({ product, bestSellerProducts }: ProductDetailProps) {
   const { addItem } = useCart()
   const [selectedSize, setSelectedSize] = useState('')
+  const [selectedColor, setSelectedColor] = useState('')
   const [quantity, setQuantity] = useState(1)
   const [added, setAdded] = useState(false)
   const sizes = product.sizes || []
+  const colors = product.colors || []
   const images = product.images?.length ? product.images : [product.image || '/placeholder.svg']
   const [selectedImage, setSelectedImage] = useState(images[0])
   const hasInventory = product.inventory !== undefined
@@ -38,8 +40,9 @@ export function ProductDetail({ product, bestSellerProducts }: ProductDetailProp
 
   const handleAdd = () => {
     if (sizes.length && !selectedSize) return
+    if (colors.length && !selectedColor) return
     if (product.isActive === false || selectedOutOfStock || (hasInventory && selectedStock < quantity)) return
-    addItem(product, selectedSize || undefined, quantity)
+    addItem(product, selectedSize || undefined, quantity, selectedColor || undefined)
     setAdded(true)
     window.setTimeout(() => setAdded(false), 2200)
   }
@@ -88,6 +91,27 @@ export function ProductDetail({ product, bestSellerProducts }: ProductDetailProp
             </p>
             <p className="mt-8 border-b border-border pb-8 text-base leading-relaxed text-muted-foreground">{product.description}</p>
 
+            {colors.length ? (
+              <fieldset className="mt-8">
+                <legend className="mb-4 text-sm font-medium uppercase tracking-wide text-foreground">
+                  Select color{selectedColor ? ` — ${selectedColor}` : ''}
+                </legend>
+                <div className="flex flex-wrap gap-3">
+                  {colors.map((color) => (
+                    <button
+                      key={color}
+                      type="button"
+                      onClick={() => setSelectedColor(color)}
+                      aria-pressed={selectedColor === color}
+                      className={`min-h-12 border px-4 text-sm transition-colors ${selectedColor === color ? 'border-foreground bg-foreground text-background' : 'border-border text-foreground hover:border-foreground'}`}
+                    >
+                      {color}
+                    </button>
+                  ))}
+                </div>
+              </fieldset>
+            ) : null}
+
             {sizes.length ? (
               <fieldset className="mt-8">
                 <legend className="mb-4 text-sm font-medium uppercase tracking-wide text-foreground">Select size</legend>
@@ -124,7 +148,7 @@ export function ProductDetail({ product, bestSellerProducts }: ProductDetailProp
               <button type="button" aria-label="Increase quantity" disabled={hasInventory && quantity >= selectedStock} onClick={() => setQuantity((value) => Math.min(hasInventory ? selectedStock : 99, value + 1))} className="grid w-14 place-items-center text-foreground hover:bg-secondary disabled:cursor-not-allowed disabled:opacity-40"><Plus className="h-4 w-4" /></button>
             </div>
 
-            <button type="button" onClick={handleAdd} disabled={product.isActive === false || selectedOutOfStock || (hasInventory && selectedStock < quantity) || (sizes.length > 0 && !selectedSize)} className="mt-6 flex min-h-16 w-full items-center justify-center gap-3 bg-primary px-6 text-base uppercase tracking-[0.12em] text-primary-foreground transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50">
+            <button type="button" onClick={handleAdd} disabled={product.isActive === false || selectedOutOfStock || (hasInventory && selectedStock < quantity) || (sizes.length > 0 && !selectedSize) || (colors.length > 0 && !selectedColor)} className="mt-6 flex min-h-16 w-full items-center justify-center gap-3 bg-primary px-6 text-base uppercase tracking-[0.12em] text-primary-foreground transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50">
               <ShoppingBag className="h-5 w-5" />
               {selectedOutOfStock ? 'Out of stock' : added ? 'Added to cart' : 'Add to cart'}
             </button>
@@ -149,6 +173,7 @@ export function ProductDetail({ product, bestSellerProducts }: ProductDetailProp
               </section>
             ) : null}
             {sizes.length && !selectedSize ? <p className="mt-2 text-sm text-muted-foreground">Choose a size to continue.</p> : null}
+            {colors.length && !selectedColor ? <p className="mt-2 text-sm text-muted-foreground">Choose a color to continue.</p> : null}
             <p className="mt-5 bg-secondary/50 px-4 py-4 text-center text-sm text-muted-foreground">Cash on Delivery available — Pay when you receive your order</p>
           </section>
         </div>

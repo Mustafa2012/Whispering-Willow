@@ -16,6 +16,7 @@ export type ReceiptOrder = {
     price: number
     quantity: number
     selected_size?: string | null
+    selected_color?: string | null
   }>
 }
 
@@ -41,7 +42,7 @@ export async function downloadOrderReceipt(order: ReceiptOrder) {
   if (logo.complete && logo.naturalWidth > 0) {
     context.drawImage(logo, 60, 35, 72, 72)
   }
-  context.fillStyle = '#332d27'
+  context.fillStyle = '#8a6a3b'
   context.font = 'bold 34px Georgia, serif'
   context.fillText('Whispering Willow', 155, 70)
   context.font = '20px Arial, sans-serif'
@@ -75,7 +76,7 @@ export async function downloadOrderReceipt(order: ReceiptOrder) {
   order.items.forEach((item) => {
     context.font = '18px Arial, sans-serif'
     context.fillStyle = '#6f665d'
-    context.fillText(`${item.name}${item.selected_size ? ` (Size ${item.selected_size})` : ''}`, 60, itemY)
+    context.fillText(`${item.name}${item.selected_size ? ` (Size ${item.selected_size})` : ''}${item.selected_color ? ` (${item.selected_color})` : ''}`, 60, itemY)
     context.fillText(formatPrice(item.price), 570, itemY)
     context.fillText(String(item.quantity), 740, itemY)
     context.fillStyle = '#332d27'
