@@ -3,6 +3,7 @@ export type Product = {
   created_at?: string
   name: string
   category: string
+  categories?: string[]
   price: number
   discountedPrice?: number | null
   description: string
@@ -13,6 +14,14 @@ export type Product = {
   inventory?: Record<string, number>
   isBestSeller?: boolean
   isActive?: boolean
+}
+
+export function getProductCategories(product: Pick<Product, 'category' | 'categories'>) {
+  const categories = product.categories?.length ? product.categories : [product.category]
+  return Array.from(new Map(categories
+    .map((category) => category.trim())
+    .filter(Boolean)
+    .map((category) => [category.toLowerCase(), category])).values())
 }
 
 export const DEFAULT_INVENTORY_KEY = '__default__'

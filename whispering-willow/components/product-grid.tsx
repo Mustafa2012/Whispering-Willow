@@ -1,9 +1,9 @@
  'use client'
 
-import { ArrowLeft, ArrowRight, Search, ShoppingBag, SlidersHorizontal } from 'lucide-react'
+import { ArrowLeft, ArrowRight, ShoppingBag, SlidersHorizontal } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
-import { formatPrice, getProductPrice, isProductOutOfStock, PRODUCT_CATEGORIES, slugifyProductName, type Product } from '@/lib/products'
+import { formatPrice, getProductCategories, getProductPrice, isProductOutOfStock, PRODUCT_CATEGORIES, slugifyProductName, type Product } from '@/lib/products'
 import type { StoreCategory } from '@/lib/categories'
 import { useCart } from '@/components/cart-provider'
 
@@ -40,7 +40,7 @@ function ProductCard({ product, added, onAdd, widthClassName }: ProductCardProps
       </Link>
       <div className="flex flex-1 flex-col p-3 sm:p-4">
         <span className="truncate text-[10px] uppercase tracking-[0.16em] text-primary sm:text-xs">
-          {product.category}
+          {getProductCategories(product).join(' · ')}
         </span>
         <h4 className="mt-1.5 line-clamp-2 font-serif text-base leading-tight text-foreground sm:text-lg">
           <Link href={`/products/${slugifyProductName(product.name)}`} className="hover:text-primary">{product.name}</Link>
@@ -79,22 +79,25 @@ export function ProductGrid({ products, categories: storeCategories }: ProductGr
   const addedTimeout = useRef<ReturnType<typeof setTimeout> | null>(null)
   const categories = [
     ...storeCategories.map((category) => category.name),
-    ...PRODUCT_CATEGORIES.filter((item) => !storeCategories.some((category) => category.name === item) && products.some((product) => product.category === item)),
-    ...Array.from(new Set(products.map((product) => product.category)))
+    ...PRODUCT_CATEGORIES.filter((item) => !storeCategories.some((category) => category.name === item) && products.some((product) => getProductCategories(product).includes(item))),
+    ...Array.from(new Set(products.flatMap((product) => getProductCategories(product))))
       .filter((item) => !storeCategories.some((category) => category.name === item) && !PRODUCT_CATEGORIES.some((category) => category === item))
       .sort((left, right) => left.localeCompare(right)),
   ]
 
   useEffect(() => {
-    const requestedCategory = new URLSearchParams(window.location.search).get('category')
+    const params = new URLSearchParams(window.location.search)
+    const requestedCategory = params.get('category')
     if (requestedCategory) setCategory(requestedCategory)
+    setSearch(params.get('search') || '')
   }, [])
 
   const filteredProducts = useMemo(() => {
     const filtered = products.filter((product) => {
-      const matchesCategory = category === 'All' || product.category === category
+      const productCategories = getProductCategories(product)
+      const matchesCategory = category === 'All' || productCategories.includes(category)
       const searchTerm = search.trim().toLowerCase()
-      const matchesSearch = !searchTerm || [product.name, product.category, product.description]
+      const matchesSearch = !searchTerm || [product.name, ...productCategories, product.description]
         .some((value) => value.toLowerCase().includes(searchTerm))
       return product.isActive !== false && matchesCategory && matchesSearch
     })
@@ -154,17 +157,6 @@ export function ProductGrid({ products, categories: storeCategories }: ProductGr
             <span className="text-sm text-muted-foreground">{filteredProducts.length} products</span>
           </div>
           <div className="ml-auto flex min-w-0 items-center gap-2">
-            <label className="flex min-w-0 items-center gap-2 rounded-full border border-border bg-background px-3">
-              <Search className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-              <span className="sr-only">Search products</span>
-              <input
-                type="search"
-                value={search}
-                onChange={(event) => setSearch(event.target.value)}
-                placeholder="Search products"
-                className="w-28 min-w-0 bg-transparent py-2 text-sm text-foreground outline-none placeholder:text-muted-foreground sm:w-44"
-              />
-            </label>
             <label>
               <span className="sr-only">Sort products</span>
               <select value={sort} onChange={(event) => setSort(event.target.value)} className="max-w-40 border-0 bg-transparent py-2 pl-2 pr-7 text-sm text-foreground outline-none focus:ring-0">
@@ -201,7 +193,7 @@ export function ProductGrid({ products, categories: storeCategories }: ProductGr
             ) : (
               <div className="space-y-12">
                 {categories.map((item) => {
-                  const categoryProducts = filteredProducts.filter((product) => product.category === item)
+                  const categoryProducts = filteredProducts.filter((product) => getProductCategories(product).includes(item))
                   if (categoryProducts.length === 0) return null
 
                   return (

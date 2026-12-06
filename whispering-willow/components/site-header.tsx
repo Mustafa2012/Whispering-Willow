@@ -2,7 +2,7 @@
 
 import Image from 'next/image'
 import { useEffect, useState } from 'react'
-import { ChevronDown, LogOut, Menu, Moon, ShoppingBag, Sun, UserRound, X } from 'lucide-react'
+import { ChevronDown, LogOut, Menu, Moon, Search, ShoppingBag, Sun, UserRound, X } from 'lucide-react'
 import { useCart } from '@/components/cart-provider'
 import { CartDrawer } from '@/components/cart-drawer'
 import { customerSupabase, getCustomerAuthHeaders } from '@/lib/customer-browser'
@@ -33,9 +33,11 @@ export function SiteHeader({ announcementBarEnabled, freeShippingEnabled, freeSh
   const [customerEmail, setCustomerEmail] = useState<string | null>(null)
   const [customerAvatar, setCustomerAvatar] = useState<string | null>(null)
   const [darkMode, setDarkMode] = useState(false)
+  const [search, setSearch] = useState('')
 
   useEffect(() => {
     setDarkMode(document.documentElement.classList.contains('dark'))
+    setSearch(new URLSearchParams(window.location.search).get('search') || '')
   }, [])
 
   const toggleDarkMode = () => {
@@ -92,7 +94,7 @@ export function SiteHeader({ announcementBarEnabled, freeShippingEnabled, freeSh
           </div>
         </div>
       ) : null}
-      <div className="mx-auto grid max-w-6xl grid-cols-[1fr_auto_1fr] items-center px-6 py-3">
+      <div className="mx-auto grid max-w-6xl grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 px-4 py-3 sm:px-6">
         <button
           type="button"
           onClick={() => {
@@ -106,7 +108,7 @@ export function SiteHeader({ announcementBarEnabled, freeShippingEnabled, freeSh
           {open ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
         </button>
 
-        <a href="/" className="flex h-[60px] w-[120px] items-center justify-self-center sm:h-[80px] sm:w-[160px]" aria-label="Whispering Willow home">
+        <a href="/" className="flex h-[50px] w-[80px] items-center justify-self-center sm:h-[80px] sm:w-[160px]" aria-label="Whispering Willow home">
           <Image
             src="/whispering-willow-wordmark.png"
             alt="Whispering Willow"
@@ -116,11 +118,24 @@ export function SiteHeader({ announcementBarEnabled, freeShippingEnabled, freeSh
           />
         </a>
 
-        <div className="flex items-center justify-self-end gap-2">
+        <div className="flex min-w-0 items-center justify-self-end gap-0.5 sm:gap-2">
+          <form action="/#shop" method="get" role="search" className="flex min-w-0 items-center rounded-full border border-border bg-background px-2">
+            <Search className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+            <label htmlFor="header-product-search" className="sr-only">Search products</label>
+            <input
+              id="header-product-search"
+              type="search"
+              name="search"
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              placeholder="Search"
+              className="w-14 min-w-0 bg-transparent py-2 pl-1 text-xs text-foreground outline-none placeholder:text-muted-foreground sm:w-24 sm:text-sm md:w-36"
+            />
+          </form>
           <button
             type="button"
             onClick={toggleDarkMode}
-            className="p-2 text-muted-foreground transition-colors hover:text-foreground"
+            className="p-1 text-muted-foreground transition-colors hover:text-foreground sm:p-2"
             aria-label={darkMode ? 'Switch to light mode' : 'Switch to dark mode'}
             title={darkMode ? 'Switch to light mode' : 'Switch to dark mode'}
           >
@@ -129,7 +144,7 @@ export function SiteHeader({ announcementBarEnabled, freeShippingEnabled, freeSh
           <button
             type="button"
             onClick={() => setCartOpen(true)}
-            className="relative p-2 text-foreground transition-colors hover:text-primary"
+            className="relative p-1 text-foreground transition-colors hover:text-primary sm:p-2"
             aria-label={`Open cart (${itemCount} items)`}
           >
             <ShoppingBag className="h-6 w-6" />
@@ -144,7 +159,7 @@ export function SiteHeader({ announcementBarEnabled, freeShippingEnabled, freeSh
               <button
                 type="button"
                 onClick={() => void signOut()}
-                className="p-2 text-muted-foreground transition-colors hover:text-foreground"
+                className="p-1 text-muted-foreground transition-colors hover:text-foreground sm:p-2"
                 title="Sign out"
                 aria-label="Sign out"
               >
@@ -152,7 +167,7 @@ export function SiteHeader({ announcementBarEnabled, freeShippingEnabled, freeSh
               </button>
               <a
                 href="/orders"
-                className="h-9 w-9 overflow-hidden rounded-full border border-gold/60"
+                className="h-8 w-8 overflow-hidden rounded-full border border-gold/60 sm:h-9 sm:w-9"
                 title={`View orders for ${customerEmail}`}
                 aria-label={`View orders for ${customerEmail}`}
               >
@@ -168,7 +183,7 @@ export function SiteHeader({ announcementBarEnabled, freeShippingEnabled, freeSh
           ) : (
             <a
               href="/login"
-              className="p-2 text-muted-foreground transition-colors hover:text-foreground"
+              className="p-1 text-muted-foreground transition-colors hover:text-foreground sm:p-2"
               aria-label="Sign in"
               title="Sign in"
             >

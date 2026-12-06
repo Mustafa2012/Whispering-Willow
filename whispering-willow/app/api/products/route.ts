@@ -18,6 +18,20 @@ function normalizeSizes(value: unknown) {
     .filter(Boolean)))
 }
 
+function normalizeCategories(value: unknown, fallback: unknown): string[] | null {
+  const submitted = value === undefined ? [fallback] : value
+  if (!Array.isArray(submitted)) return null
+
+  const categories: string[] = []
+  for (const option of submitted) {
+    if (typeof option !== 'string') return null
+    const category = option.trim()
+    if (!category || category.length > 80) return null
+    if (!categories.some((existing) => existing.toLowerCase() === category.toLowerCase())) categories.push(category)
+  }
+  return categories.length > 0 && categories.length <= 2 ? categories : null
+}
+
 function normalizeColors(value: unknown): string[] | null {
   if (value === undefined) return []
   if (!Array.isArray(value)) return null
@@ -88,10 +102,11 @@ export async function POST(request: Request) {
   try {
     const product = (await request.json()) as Partial<Product>
     const name = product.name?.trim()
-    const category = product.category?.trim()
+    const categories = normalizeCategories(product.categories, product.category)
+    const category = categories?.[0]
     const description = product.description?.trim()
     const requestedSizes = normalizeSizes(product.sizes)
-    const sizes = category?.toLowerCase() === 'rings' && requestedSizes.length === 0 ? ['6', '7', '8'] : requestedSizes
+    const sizes = categories?.some((item) => item.toLowerCase() === 'rings') && requestedSizes.length === 0 ? ['6', '7', '8'] : requestedSizes
     const colors = normalizeColors(product.colors)
     const images = normalizeImages(product.images, product.image?.trim() || '/placeholder.svg')
     const inventory = normalizeInventory(product.inventory, sizes, colors || [])
@@ -99,9 +114,9 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Choose whether this product should be displayed.' }, { status: 400 })
     }
 
-    if (!name || !category || !description || !validSizes(sizes) || !colors || !inventory || !validProductPrices(product.price, product.discountedPrice)) {
+    if (!name || !categories || !category || !description || !validSizes(sizes) || !colors || !inventory || !validProductPrices(product.price, product.discountedPrice)) {
       return NextResponse.json(
-        { error: 'Enter a name, category, description, valid prices, inventory quantities, and up to 20 valid size and color options. A discounted price must be greater than zero and lower than the original price.' },
+        { error: 'Enter a name, one or two categories, description, valid prices, inventory quantities, and up to 20 valid size and color options. A discounted price must be greater than zero and lower than the original price.' },
         { status: 400 },
       )
     }
@@ -109,6 +124,7 @@ export async function POST(request: Request) {
     await createProduct({
       name,
       category,
+      categories,
       price: product.price,
       discountedPrice: product.discountedPrice ?? null,
       description,
@@ -122,8 +138,9 @@ export async function POST(request: Request) {
     })
 
     return NextResponse.json({ success: true }, { status: 201 })
-  } catch {
-    return NextResponse.json({ error: 'Unable to save product.' }, { status: 500 })
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'Unable to save product.'
+    return NextResponse.json({ error: message }, { status: 500 })
   }
 }
 
@@ -186,10 +203,11 @@ export async function PUT(request: Request) {
     const product = (await request.json()) as Partial<Product>
     const id = product.id
     const name = product.name?.trim()
-    const category = product.category?.trim()
+    const categories = normalizeCategories(product.categories, product.category)
+    const category = categories?.[0]
     const description = product.description?.trim()
     const requestedSizes = normalizeSizes(product.sizes)
-    const sizes = category?.toLowerCase() === 'rings' && requestedSizes.length === 0 ? ['6', '7', '8'] : requestedSizes
+    const sizes = categories?.some((item) => item.toLowerCase() === 'rings') && requestedSizes.length === 0 ? ['6', '7', '8'] : requestedSizes
     const colors = normalizeColors(product.colors)
     const images = normalizeImages(product.images, product.image?.trim() || '/placeholder.svg')
     const inventory = product.inventory === undefined ? undefined : normalizeInventory(product.inventory, sizes, colors || [])
@@ -197,9 +215,9 @@ export async function PUT(request: Request) {
       return NextResponse.json({ error: 'Choose whether this product should be displayed.' }, { status: 400 })
     }
 
-    if (typeof id !== 'number' || !Number.isInteger(id) || !name || !category || !description || !validSizes(sizes) || !colors || (product.inventory !== undefined && !inventory) || !validProductPrices(product.price, product.discountedPrice)) {
+    if (typeof id !== 'number' || !Number.isInteger(id) || !name || !categories || !category || !description || !validSizes(sizes) || !colors || (product.inventory !== undefined && !inventory) || !validProductPrices(product.price, product.discountedPrice)) {
       return NextResponse.json(
-        { error: 'Product ID, name, category, description, valid prices, inventory quantities, and up to 20 valid size and color options are required. A discounted price must be greater than zero and lower than the original price.' },
+        { error: 'Product ID, name, one or two categories, description, valid prices, inventory quantities, and up to 20 valid size and color options are required. A discounted price must be greater than zero and lower than the original price.' },
         { status: 400 },
       )
     }
@@ -207,6 +225,7 @@ export async function PUT(request: Request) {
     await updateProduct(id, {
       name,
       category,
+      categories,
       price: product.price,
       discountedPrice: product.discountedPrice ?? null,
       description,
@@ -220,7 +239,8 @@ export async function PUT(request: Request) {
     })
 
     return NextResponse.json({ success: true })
-  } catch {
-    return NextResponse.json({ error: 'Unable to update product.' }, { status: 500 })
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'Unable to update product.'
+    return NextResponse.json({ error: message }, { status: 500 })
   }
 }

@@ -1,5 +1,5 @@
 import { unstable_noStore as noStore } from 'next/cache'
-import { DEFAULT_INVENTORY_KEY, products as defaultProducts, type Product } from '@/lib/products'
+import { DEFAULT_INVENTORY_KEY, getProductCategories, products as defaultProducts, type Product } from '@/lib/products'
 
 const supabaseUrl = process.env.SUPABASE_URL
   ?.replace(/\/+$/, '')
@@ -23,12 +23,14 @@ export async function getProducts(): Promise<Product[]> {
   }
   let hasSizesColumn = true
   let hasColorsColumn = true
+  let hasCategoriesColumn = true
   let hasImagesColumn = true
   let hasBestSellerColumn = true
   let hasInventoryColumn = true
   let hasDiscountedPriceColumn = true
   const fetchProducts = () => {
     const columns = ['id', 'name', 'category', 'price', 'description', 'image', 'is_active', 'created_at']
+    if (hasCategoriesColumn) columns.push('categories')
     if (hasDiscountedPriceColumn) columns.push('discounted_price')
     if (hasImagesColumn) columns.push('images')
     if (hasSizesColumn) columns.push('sizes')
@@ -46,11 +48,12 @@ export async function getProducts(): Promise<Product[]> {
     const errorBody = await response.text()
     const missingSizes: boolean = hasSizesColumn && /\bsizes\b/i.test(errorBody)
     const missingColors: boolean = hasColorsColumn && /\bcolors\b/i.test(errorBody)
+    const missingCategories: boolean = hasCategoriesColumn && /\bcategories\b/i.test(errorBody)
     const missingImages: boolean = hasImagesColumn && /\bimages\b/i.test(errorBody)
     const missingBestSeller: boolean = hasBestSellerColumn && /\bis_best_seller\b/i.test(errorBody)
     const missingInventory: boolean = hasInventoryColumn && /\binventory\b/i.test(errorBody)
     const missingDiscountedPrice: boolean = hasDiscountedPriceColumn && /\bdiscounted_price\b/i.test(errorBody)
-    if (!missingSizes && !missingColors && !missingImages && !missingBestSeller && !missingInventory && !missingDiscountedPrice) {
+    if (!missingSizes && !missingColors && !missingCategories && !missingImages && !missingBestSeller && !missingInventory && !missingDiscountedPrice) {
       if (/does not exist|relation .*products|not found/i.test(errorBody)) {
         return defaultProducts
       }
@@ -58,6 +61,7 @@ export async function getProducts(): Promise<Product[]> {
     }
     hasSizesColumn = hasSizesColumn && !missingSizes
     hasColorsColumn = hasColorsColumn && !missingColors
+    hasCategoriesColumn = hasCategoriesColumn && !missingCategories
     hasImagesColumn = hasImagesColumn && !missingImages
     hasBestSellerColumn = hasBestSellerColumn && !missingBestSeller
     hasInventoryColumn = hasInventoryColumn && !missingInventory
@@ -73,10 +77,11 @@ export async function getProducts(): Promise<Product[]> {
       const images = hasImagesColumn && product.images?.length ? product.images : [product.image || '/placeholder.svg']
       return {
         ...product,
+        categories: hasCategoriesColumn && product.categories?.length ? product.categories : [product.category],
         discountedPrice: hasDiscountedPriceColumn ? discounted_price ?? null : null,
         image: images[0],
         images,
-        sizes: hasSizesColumn && product.sizes?.length ? product.sizes : product.category === 'Rings' ? ['6', '7', '8'] : [],
+        sizes: hasSizesColumn && product.sizes?.length ? product.sizes : getProductCategories(product).some((category) => category.toLowerCase() === 'rings') ? ['6', '7', '8'] : [],
         colors: hasColorsColumn ? product.colors ?? [] : [],
         isBestSeller: hasBestSellerColumn ? is_best_seller ?? false : false,
         isActive: is_active ?? true,
@@ -94,6 +99,7 @@ export async function getProducts(): Promise<Product[]> {
   const seedRows = defaultProducts.map(({ name, category, price, description, image, images, sizes, colors }) => ({
     name,
     category,
+    ...(hasCategoriesColumn ? { categories: [category] } : {}),
     price,
     description,
     image,
@@ -151,7 +157,7 @@ export async function createProduct(product: Product) {
   })
 
   if (!response.ok) {
-    throw new Error('Unable to save product to Supabase.')
+    throw new Error('Unable to save product to Supabase. Ensure the latest product category migration has been applied.')
   }
 }
 
@@ -190,7 +196,7 @@ export async function updateProduct(id: number, product: Product) {
   })
 
   if (!response.ok) {
-    throw new Error('Unable to update product in Supabase.')
+    throw new Error('Unable to update product in Supabase. Ensure the latest product category migration has been applied.')
   }
 }
 

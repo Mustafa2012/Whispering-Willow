@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react'
 import { Trash2, X } from 'lucide-react'
 import type { StoreCategory } from '@/lib/categories'
-import type { Product } from '@/lib/products'
+import { getProductCategories, type Product } from '@/lib/products'
 
 type AdminCategoryManagerProps = {
   categories: StoreCategory[]
@@ -187,7 +187,7 @@ export function AdminCategoryManager({
             originalName: category.name,
           }
           const categoryProducts = products.filter((product) =>
-            product.category.toLowerCase() === category.name.toLowerCase(),
+            getProductCategories(product).some((name) => name.toLowerCase() === category.name.toLowerCase()),
           )
           const productCount = categoryProducts.length
           const destinations = categories.filter((item) => item.name !== category.name)

@@ -53,6 +53,9 @@ export function AdminOrdersPage() {
   const [filter, setFilter] = useState<Filter>('all')
   const [message, setMessage] = useState('')
   const [isLoading, setIsLoading] = useState(true)
+  const [confirmDeleteOrderId, setConfirmDeleteOrderId] = useState<number | null>(null)
+  const [deleteConfirmations, setDeleteConfirmations] = useState([false, false, false])
+  const [deletingOrderId, setDeletingOrderId] = useState<number | null>(null)
 
   useEffect(() => {
     const sessionPassword = sessionStorage.getItem(adminPasswordSessionKey)
@@ -101,6 +104,32 @@ export function AdminOrdersPage() {
       return
     }
     setOrders((current) => current.map((item) => item.id === order.id ? { ...item, status } : item))
+  }
+
+  const deleteOrder = async (order: AdminOrder) => {
+    setDeletingOrderId(order.id)
+    setMessage('')
+    try {
+      const response = await fetch('/api/admin/orders', {
+        method: 'DELETE',
+        headers: { 'Content-Type': 'application/json', 'x-admin-password': password },
+        body: JSON.stringify({ id: order.id, confirmations: deleteConfirmations }),
+      })
+      const result = await response.json() as { error?: string }
+      if (!response.ok) {
+        setMessage(result.error || 'Unable to delete order.')
+        return
+      }
+
+      setOrders((current) => current.filter((item) => item.id !== order.id))
+      setConfirmDeleteOrderId(null)
+      setDeleteConfirmations([false, false, false])
+      setMessage(`Order #${order.order_number || order.id} was deleted.`)
+    } catch {
+      setMessage('Unable to delete order. Check your connection and try again.')
+    } finally {
+      setDeletingOrderId(null)
+    }
   }
 
   if (!isAuthorized) return null
@@ -186,8 +215,59 @@ export function AdminOrdersPage() {
                     {order.transaction_reference ? <p className="text-sm text-muted-foreground">Reference: {order.transaction_reference}</p> : null}
                     {order.proof_url ? <a href={order.proof_url} target="_blank" rel="noreferrer" className="text-sm text-primary hover:text-foreground">View transfer proof</a> : null}
                     <select value={order.status} onChange={(event) => void updateOrder(order, event.target.value)} className="w-full rounded-xl border border-border bg-card px-3 py-2 text-sm lg:w-auto"><option value="pending">Pending</option><option value="confirmed">Approved</option><option value="processing">Processing</option><option value="shipped">Shipped</option><option value="completed">Completed</option><option value="cancelled">Declined</option></select>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setConfirmDeleteOrderId(confirmDeleteOrderId === order.id ? null : order.id)
+                        setDeleteConfirmations([false, false, false])
+                      }}
+                      className="w-full rounded-full border border-destructive/50 px-4 py-2 text-xs text-destructive transition-colors hover:border-destructive lg:w-auto"
+                      aria-expanded={confirmDeleteOrderId === order.id}
+                    >
+                      Delete order
+                    </button>
                   </div>
                 </div>
+                {confirmDeleteOrderId === order.id ? (
+                  <div className="mt-5 space-y-3 border-t border-border/60 pt-4">
+                    <p className="text-sm font-medium text-destructive">Permanently delete this order and its items?</p>
+                    {[
+                      'I verified this is the order I intend to delete.',
+                      'I understand the order and its items will be permanently removed.',
+                      'I understand this action cannot be undone.',
+                    ].map((confirmation, index) => (
+                      <label key={confirmation} className="flex items-start gap-2 text-sm text-muted-foreground">
+                        <input
+                          type="checkbox"
+                          checked={deleteConfirmations[index]}
+                          onChange={(event) => setDeleteConfirmations((current) => current.map((checked, itemIndex) => itemIndex === index ? event.target.checked : checked))}
+                          className="mt-1 accent-primary"
+                        />
+                        <span>{confirmation}</span>
+                      </label>
+                    ))}
+                    <div className="flex flex-wrap gap-3 pt-1">
+                      <button
+                        type="button"
+                        onClick={() => void deleteOrder(order)}
+                        disabled={!deleteConfirmations.every(Boolean) || deletingOrderId === order.id}
+                        className="rounded-full bg-destructive px-4 py-2 text-xs text-destructive-foreground transition-opacity disabled:cursor-not-allowed disabled:opacity-50"
+                      >
+                        {deletingOrderId === order.id ? 'Deleting…' : 'Permanently delete order'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setConfirmDeleteOrderId(null)
+                          setDeleteConfirmations([false, false, false])
+                        }}
+                        className="rounded-full border border-border px-4 py-2 text-xs text-foreground"
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                  </div>
+                ) : null}
               </article>
             ))}
           </div>

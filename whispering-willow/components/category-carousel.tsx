@@ -3,7 +3,7 @@
 import { ArrowLeft, ArrowRight } from 'lucide-react'
 import { useRef } from 'react'
 import type { StoreCategory } from '@/lib/categories'
-import { PRODUCT_CATEGORIES, type Product } from '@/lib/products'
+import { getProductCategories, PRODUCT_CATEGORIES, type Product } from '@/lib/products'
 
 type CategoryCarouselProps = {
   products: Product[]
@@ -17,17 +17,17 @@ export function CategoryCarousel({ products, categories: storeCategories }: Cate
     ...configuredCategories,
     ...PRODUCT_CATEGORIES.filter((category) =>
       !configuredCategories.includes(category) &&
-      products.some((product) => product.isActive !== false && product.category === category),
+      products.some((product) => product.isActive !== false && getProductCategories(product).includes(category)),
     ),
     ...Array.from(new Set(products
       .filter((product) => product.isActive !== false)
-      .map((product) => product.category)))
+      .flatMap((product) => getProductCategories(product))))
       .filter((category) => !configuredCategories.includes(category) && !PRODUCT_CATEGORIES.some((knownCategory) => knownCategory === category))
       .sort((left, right) => left.localeCompare(right)),
   ]
   const slides = Array.from(new Set(categories)).map((name) => {
     const categoryProducts = products
-      .filter((product) => product.isActive !== false && product.category === name)
+      .filter((product) => product.isActive !== false && getProductCategories(product).includes(name))
       .sort((left, right) => Number(right.isBestSeller === true) - Number(left.isBestSeller === true))
     const fallbackImage = name === 'Anklets' ? '/images/Gem Bracelet.jpg' : '/images/heart earing.jpg'
     const displayImage = storeCategories.find((category) => category.name === name)?.image

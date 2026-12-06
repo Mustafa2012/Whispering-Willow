@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 import { X } from 'lucide-react'
 import { AdminCategoryManager } from '@/components/admin-category-manager'
 import type { StoreCategory } from '@/lib/categories'
-import { getInventoryKey, getProductInventoryKeys, PRODUCT_CATEGORIES, type Product } from '@/lib/products'
+import { getInventoryKey, getProductCategories, getProductInventoryKeys, PRODUCT_CATEGORIES, type Product } from '@/lib/products'
 import { adminPasswordSessionKey, hasAdminAccess } from '@/lib/admin-browser'
 import { brandCopy } from '@/lib/brand-copy'
 
@@ -31,6 +31,7 @@ export function AdminPage() {
   const [isActive, setIsActive] = useState(true)
   const [visibilityUpdatingId, setVisibilityUpdatingId] = useState<number | null>(null)
   const [form, setForm] = useState<ProductForm>(emptyForm)
+  const [selectedCategories, setSelectedCategories] = useState<string[]>([])
   const [password, setPassword] = useState('')
   const [message, setMessage] = useState('')
   const [isLoading, setIsLoading] = useState(true)
@@ -38,11 +39,11 @@ export function AdminPage() {
   const [isUploading, setIsUploading] = useState(false)
   const categoryOptions = Array.from(new Set([
     ...(categories.length ? categories.map((category) => category.name) : PRODUCT_CATEGORIES),
-    ...(selectedProduct ? [selectedProduct.category] : []),
+    ...(selectedProduct ? getProductCategories(selectedProduct) : []),
   ]))
   const enteredSizes = Array.from(new Set(form.sizes.split(',').map((size) => size.trim()).filter(Boolean)))
   const enteredColors = Array.from(new Set(form.colors.split(',').map((color) => color.trim()).filter(Boolean)))
-  const inventorySizes: (string | undefined)[] = form.category.toLowerCase() === 'rings' && !enteredSizes.length
+  const inventorySizes: (string | undefined)[] = selectedCategories.some((category) => category.toLowerCase() === 'rings') && !enteredSizes.length
     ? ['6', '7', '8']
     : enteredSizes.length ? enteredSizes : [undefined]
   const inventoryOptions = inventorySizes.flatMap((size) => (enteredColors.length ? enteredColors : [undefined]).map((color) => ({
@@ -65,17 +66,29 @@ export function AdminPage() {
 
   const handleCategoriesChange = (nextCategories: StoreCategory[], oldName?: string, newName?: string) => {
     setCategories(nextCategories)
-    if (!oldName || !newName || oldName === newName) return
+    if (!oldName || oldName === newName) return
 
-    setProducts((current) => current.map((product) =>
-      product.category.toLowerCase() === oldName.toLowerCase() ? { ...product, category: newName } : product,
-    ))
-    setSelectedProduct((current) =>
-      current?.category.toLowerCase() === oldName.toLowerCase() ? { ...current, category: newName } : current,
-    )
-    setForm((current) =>
-      current.category.toLowerCase() === oldName.toLowerCase() ? { ...current, category: newName } : current,
-    )
+    const updateProductCategories = (product: Product): Product => {
+      const updatedCategories = getProductCategories(product)
+        .map((category) => category.toLowerCase() === oldName.toLowerCase() ? newName : category)
+        .filter((category): category is string => Boolean(category))
+      const uniqueCategories = Array.from(new Map(updatedCategories.map((category) => [category.toLowerCase(), category])).values())
+      return {
+        ...product,
+        category: uniqueCategories[0] || product.category,
+        categories: uniqueCategories,
+      }
+    }
+
+    setProducts((current) => current.map(updateProductCategories))
+    setSelectedProduct((current) => current ? updateProductCategories(current) : current)
+    setSelectedCategories((current) => Array.from(new Set(current
+      .map((category) => category.toLowerCase() === oldName.toLowerCase() ? newName : category)
+      .filter((category): category is string => Boolean(category)))))
+    setForm((current) => ({
+      ...current,
+      category: current.category.toLowerCase() === oldName.toLowerCase() ? newName || '' : current.category,
+    }))
   }
 
   useEffect(() => {
@@ -170,6 +183,7 @@ export function AdminPage() {
 
   const selectProduct = (product: Product) => {
     setSelectedProduct(product)
+    setSelectedCategories(getProductCategories(product))
     setForm({
       name: product.name,
       category: product.category,
@@ -189,6 +203,7 @@ export function AdminPage() {
 
   const startNewProduct = () => {
     setSelectedProduct(null)
+    setSelectedCategories([])
     setForm(emptyForm)
     setImageUrls([])
     setInventoryCounts({})
@@ -206,7 +221,8 @@ export function AdminPage() {
     const product = {
       ...form,
       name: form.name.trim(),
-      category: form.category.trim(),
+      category: selectedCategories[0] || form.category.trim(),
+      categories: selectedCategories,
       price: Number(form.price) || 0,
       discountedPrice: form.discountedPrice === '' ? null : Number(form.discountedPrice),
       description: form.description.trim(),
@@ -235,8 +251,8 @@ export function AdminPage() {
       return
     }
 
-    if (!product.name || !product.category || !product.description) {
-      setMessage('Name, category, and description are required.')
+    if (!product.name || !product.categories.length || !product.description) {
+      setMessage('Name, at least one category, and description are required.')
       setIsSaving(false)
       return
     }
@@ -392,7 +408,7 @@ export function AdminPage() {
                     </span>
                   </div>
                   <div className="p-4">
-                    <p className="text-xs uppercase tracking-[0.16em] text-primary">{product.category}</p>
+                    <p className="text-xs uppercase tracking-[0.16em] text-primary">{getProductCategories(product).join(' · ')}</p>
                     <h3 className="mt-2 truncate font-serif text-xl text-foreground">{product.name}</h3>
                     <p className="mt-1 text-sm text-muted-foreground">
                       {product.discountedPrice != null ? <><span className="line-through">{product.price}</span> <span>{product.discountedPrice}</span></> : product.price}
@@ -444,13 +460,32 @@ export function AdminPage() {
             </div>
             <form onSubmit={handleSave} className="space-y-3">
               <input name="name" value={form.name} onChange={handleFormChange} placeholder="Product name" required className="w-full rounded-xl border border-border bg-card px-3 py-2 text-sm text-foreground outline-none placeholder:text-muted-foreground" />
-              <label>
-                <span className="sr-only">Category</span>
-                <select name="category" value={form.category} onChange={handleFormChange} required className="w-full rounded-xl border border-border bg-card px-3 py-2 text-sm text-foreground outline-none">
-                  <option value="" disabled>Select category</option>
-                  {categoryOptions.map((category) => <option key={category} value={category}>{category}</option>)}
-                </select>
-              </label>
+              <fieldset className="rounded-xl border border-border bg-card p-3">
+                <legend className="px-1 text-sm font-medium text-foreground">Categories (choose up to 2)</legend>
+                <div className="grid gap-2 sm:grid-cols-2">
+                  {categoryOptions.map((category) => {
+                    const checked = selectedCategories.some((selected) => selected.toLowerCase() === category.toLowerCase())
+                    return (
+                      <label key={category} className="flex items-center gap-2 text-sm text-muted-foreground">
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          disabled={!checked && selectedCategories.length >= 2}
+                          onChange={(event) => {
+                            const nextCategories = event.target.checked
+                              ? [...selectedCategories, category]
+                              : selectedCategories.filter((selected) => selected.toLowerCase() !== category.toLowerCase())
+                            setSelectedCategories(nextCategories)
+                            setForm((current) => ({ ...current, category: nextCategories[0] || '' }))
+                          }}
+                          className="accent-primary"
+                        />
+                        {category}
+                      </label>
+                    )
+                  })}
+                </div>
+              </fieldset>
               <label className="block text-xs text-muted-foreground">
                 Original price
                 <input name="price" type="number" min="0" step="any" value={form.price} onChange={handleFormChange} placeholder="PKR" required className="mt-1 w-full rounded-xl border border-border bg-card px-3 py-2 text-sm text-foreground outline-none placeholder:text-muted-foreground" />

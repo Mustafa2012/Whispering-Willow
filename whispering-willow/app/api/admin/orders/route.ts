@@ -35,3 +35,40 @@ export async function PATCH(request: Request) {
   }
   return NextResponse.json({ success: true })
 }
+
+export async function DELETE(request: Request) {
+  if ((await unauthorized(request)) || !supabaseUrl || !serviceRoleKey) return NextResponse.json({ error: 'Unauthorized.' }, { status: 401 })
+
+  let body: { id?: unknown; confirmations?: unknown }
+  try {
+    body = await request.json() as { id?: unknown; confirmations?: unknown }
+  } catch {
+    return NextResponse.json({ error: 'Confirm all three acknowledgements before deleting an order.' }, { status: 400 })
+  }
+
+  const { id, confirmations } = body
+  if (
+    typeof id !== 'number' ||
+    !Number.isSafeInteger(id) ||
+    id < 1 ||
+    !Array.isArray(confirmations) ||
+    confirmations.length !== 3 ||
+    !confirmations.every((confirmation) => confirmation === true)
+  ) {
+    return NextResponse.json({ error: 'Confirm all three acknowledgements before deleting an order.' }, { status: 400 })
+  }
+
+  const response = await fetch(`${supabaseUrl}/rest/v1/orders?id=eq.${id}`, {
+    method: 'DELETE',
+    headers: {
+      apikey: serviceRoleKey,
+      Authorization: `Bearer ${serviceRoleKey}`,
+      Prefer: 'return=representation',
+    },
+  })
+  if (!response.ok) return NextResponse.json({ error: 'Unable to delete order.' }, { status: 500 })
+
+  const deletedOrders = await response.json() as Array<{ id: number }>
+  if (deletedOrders.length === 0) return NextResponse.json({ error: 'Order not found.' }, { status: 404 })
+  return NextResponse.json({ success: true })
+}
