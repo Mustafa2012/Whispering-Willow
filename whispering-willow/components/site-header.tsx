@@ -1,8 +1,8 @@
 'use client'
 
-import Image from 'next/image'
 import { useEffect, useState } from 'react'
 import { ChevronDown, LogOut, Menu, Moon, Search, ShoppingBag, Sun, UserRound, X } from 'lucide-react'
+import { BrandLogo } from '@/components/brand-logo'
 import { useCart } from '@/components/cart-provider'
 import { CartDrawer } from '@/components/cart-drawer'
 import { customerSupabase, getCustomerAuthHeaders } from '@/lib/customer-browser'
@@ -94,31 +94,23 @@ export function SiteHeader({ announcementBarEnabled, freeShippingEnabled, freeSh
           </div>
         </div>
       ) : null}
-      <div className="mx-auto grid max-w-6xl grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 px-4 py-3 sm:px-6">
+      <div className="relative mx-auto grid max-w-6xl grid-cols-[1fr_auto_1fr] grid-rows-[auto_auto] items-center gap-x-2 gap-y-1 px-4 py-3 md:grid-cols-[auto_minmax(0,1fr)_auto] md:grid-rows-1 md:gap-y-0 md:px-6">
         <button
           type="button"
           onClick={() => {
             setOpen((value) => !value)
             setShopOpen(false)
           }}
-          className="justify-self-start text-foreground"
+          className="col-start-1 row-start-2 justify-self-start text-foreground md:row-start-1"
           aria-label={open ? 'Close menu' : 'Open menu'}
           aria-expanded={open}
         >
           {open ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
         </button>
 
-        <a href="/" className="flex h-[50px] w-[80px] items-center justify-self-center sm:h-[80px] sm:w-[160px]" aria-label="Whispering Willow home">
-          <Image
-            src="/whispering-willow-wordmark.png"
-            alt="Whispering Willow"
-            width={160}
-            height={80}
-            className="h-full w-full object-cover"
-          />
-        </a>
+        <BrandLogo className="col-span-3 row-start-1 md:absolute md:left-1/2 md:top-1/2 md:col-span-1 md:row-start-auto md:-translate-x-1/2 md:-translate-y-1/2" />
 
-        <div className="flex min-w-0 items-center justify-self-end gap-0.5 sm:gap-2">
+        <div className="col-span-2 col-start-2 row-start-2 flex min-w-0 items-center justify-self-end gap-0.5 md:col-span-1 md:col-start-3 md:row-start-1 md:gap-2">
           <form action="/#shop" method="get" role="search" className="flex min-w-0 items-center rounded-full border border-border bg-background px-2">
             <Search className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
             <label htmlFor="header-product-search" className="sr-only">Search products</label>

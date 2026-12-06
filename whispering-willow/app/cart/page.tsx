@@ -1,6 +1,7 @@
 'use client'
 
 import { Minus, Plus, Trash2 } from 'lucide-react'
+import { BrandLogo } from '@/components/brand-logo'
 import { formatPrice, getProductPrice } from '@/lib/products'
 import { getCartItemKey, useCart } from '@/components/cart-provider'
 
@@ -9,7 +10,8 @@ export default function CartPage() {
 
   if (items.length === 0) {
     return (
-      <main className="flex min-h-screen items-center justify-center bg-secondary/30 px-6">
+      <main className="flex min-h-screen flex-col items-center justify-center bg-secondary/30 px-6">
+        <BrandLogo className="mb-6" />
         <div className="rounded-2xl border border-border/70 bg-background p-8 text-center">
           <h1 className="font-serif text-4xl text-foreground">Your cart is empty</h1>
           <p className="mt-3 text-muted-foreground">Add a piece from the shop to see it here.</p>
@@ -21,6 +23,7 @@ export default function CartPage() {
 
   return (
     <main className="min-h-screen bg-secondary/30 px-6 py-12 md:py-20">
+      <BrandLogo className="mb-6" />
       <div className="mx-auto max-w-5xl">
         <a href="/#shop" className="text-sm text-primary">Continue shopping</a>
         <h1 className="mt-5 font-serif text-5xl text-foreground">Your cart</h1>

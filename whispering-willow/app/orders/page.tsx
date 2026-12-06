@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { BrandLogo } from '@/components/brand-logo'
 import { formatPrice } from '@/lib/products'
 import { getCustomerAuthHeaders } from '@/lib/customer-browser'
 import { CustomerReviewForm } from '@/components/customer-review-form'
@@ -65,6 +66,7 @@ export default function OrdersPage() {
 
   return (
     <main className="min-h-screen bg-secondary/30 px-6 py-12 md:py-20">
+      <BrandLogo className="mb-6" />
       <div className="mx-auto max-w-4xl">
         <a href="/" className="text-sm text-primary">Back to shop</a>
         <div className="mt-5 max-w-xl">

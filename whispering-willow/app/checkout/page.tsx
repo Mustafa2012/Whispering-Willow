@@ -2,6 +2,7 @@
 
 import { useRouter } from 'next/navigation'
 import { useEffect, useState } from 'react'
+import { BrandLogo } from '@/components/brand-logo'
 import { formatPrice, getProductPrice } from '@/lib/products'
 import { useCart } from '@/components/cart-provider'
 import { getCustomerAuthHeaders } from '@/lib/customer-browser'
@@ -113,22 +114,23 @@ export default function CheckoutPage() {
   }
 
   if (items.length === 0) {
-    return <main className="mx-auto min-h-screen max-w-3xl px-6 py-20 text-center"><h1 className="font-serif text-4xl">Your cart is empty</h1><a href="/#shop" className="mt-6 inline-block rounded-full bg-primary px-5 py-3 text-sm text-primary-foreground">Continue shopping</a></main>
+    return <main className="mx-auto flex min-h-screen max-w-3xl flex-col items-center px-6 py-20 text-center"><BrandLogo className="mb-6" /><h1 className="font-serif text-4xl">Your cart is empty</h1><a href="/#shop" className="mt-6 inline-block rounded-full bg-primary px-5 py-3 text-sm text-primary-foreground">Continue shopping</a></main>
   }
 
   if (isCheckingAuth) {
-    return <main className="flex min-h-screen items-center justify-center bg-secondary/30 px-6"><p className="text-sm text-muted-foreground">Checking your account...</p></main>
+    return <main className="flex min-h-screen flex-col items-center justify-center bg-secondary/30 px-6"><BrandLogo className="mb-6" /><p className="text-sm text-muted-foreground">Checking your account...</p></main>
   }
 
   if (!customerEmail) {
-    return <main className="flex min-h-screen items-center justify-center bg-secondary/30 px-6"><section className="max-w-md rounded-2xl border border-border/70 bg-background p-8 text-center"><h1 className="font-serif text-4xl">Sign in to checkout</h1><p className="mt-3 text-muted-foreground">Use Google to continue before placing your order.</p><a href="/login" className="mt-6 inline-block rounded-full bg-primary px-5 py-3 text-sm text-primary-foreground">Continue with Google</a></section></main>
+    return <main className="flex min-h-screen flex-col items-center justify-center bg-secondary/30 px-6"><BrandLogo className="mb-6" /><section className="max-w-md rounded-2xl border border-border/70 bg-background p-8 text-center"><h1 className="font-serif text-4xl">Sign in to checkout</h1><p className="mt-3 text-muted-foreground">Use Google to continue before placing your order.</p><a href="/login" className="mt-6 inline-block rounded-full bg-primary px-5 py-3 text-sm text-primary-foreground">Continue with Google</a></section></main>
   }
 
   if (isLoadingShippingSettings) {
-    return <main className="flex min-h-screen items-center justify-center bg-secondary/30 px-6"><p className="text-sm text-muted-foreground">Loading shipping options...</p></main>
+    return <main className="flex min-h-screen flex-col items-center justify-center bg-secondary/30 px-6"><BrandLogo className="mb-6" /><p className="text-sm text-muted-foreground">Loading shipping options...</p></main>
   }
 
   return <main className="min-h-screen bg-secondary/30 px-6 py-12 md:py-20">
+    <BrandLogo className="mb-6" />
     <div className="mx-auto grid max-w-5xl gap-8 lg:grid-cols-[1fr_320px]">
       <section className="rounded-2xl border border-border/70 bg-background p-6 md:p-8">
         <a href="/#shop" className="text-sm text-primary">Back to shop</a>
