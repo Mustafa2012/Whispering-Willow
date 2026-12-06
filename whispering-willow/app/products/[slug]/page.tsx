@@ -40,7 +40,7 @@ export default async function ProductPage({ params }: ProductPageProps) {
         product={product}
         bestSellerProducts={products.filter((item) => item.isActive !== false && item.isBestSeller)}
       />
-      <SiteFooter />
+      <SiteFooter categories={categories} />
     </>
   )
 }

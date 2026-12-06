@@ -153,7 +153,7 @@ export default async function ReturnPolicyPage() {
           </aside>
         </div>
       </main>
-      <SiteFooter />
+      <SiteFooter categories={categories} />
     </>
   )
 }

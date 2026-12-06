@@ -21,7 +21,7 @@ export default async function FaqPage() {
       <main>
         <FaqSection />
       </main>
-      <SiteFooter />
+      <SiteFooter categories={categories} />
     </>
   )
 }

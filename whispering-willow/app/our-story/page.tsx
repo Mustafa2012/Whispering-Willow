@@ -21,7 +21,7 @@ export default async function OurStoryPage() {
       <main className="bg-background">
         <Story />
       </main>
-      <SiteFooter />
+      <SiteFooter categories={categories} />
     </>
   )
 }

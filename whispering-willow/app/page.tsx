@@ -31,7 +31,7 @@ export default async function Page() {
         <ProductGrid products={products} categories={categories} />
         <StoreReviews reviews={reviews} />
       </main>
-      <SiteFooter />
+      <SiteFooter categories={categories} />
     </>
   )
 }

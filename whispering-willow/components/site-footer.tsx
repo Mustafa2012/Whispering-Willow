@@ -3,8 +3,13 @@ import { AtSign, Mail, MessageCircle, Phone } from 'lucide-react'
 import { INSTAGRAM_HANDLE, INSTAGRAM_URL } from '@/lib/products'
 import { AdminAccess } from '@/components/admin-access'
 import { CONTACT_EMAIL, CONTACT_PHONE, FORMATTED_CONTACT_PHONE, WHATSAPP_URL } from '@/lib/contact-details'
+import type { StoreCategory } from '@/lib/categories'
 
-export function SiteFooter() {
+type SiteFooterProps = {
+  categories: StoreCategory[]
+}
+
+export function SiteFooter({ categories }: SiteFooterProps) {
   return (
     <footer className="bg-primary text-primary-foreground">
       <div className="mx-auto max-w-[1440px] px-6 py-12 sm:px-8 md:py-16">
@@ -35,12 +40,13 @@ export function SiteFooter() {
             <ul className="mt-4 space-y-3 text-sm text-primary-foreground/80">
               <li><a href="/#shop" className="hover:text-primary-foreground">Home</a></li>
               <li><a href="/#shop" className="hover:text-primary-foreground">All jewelry</a></li>
-              <li><a href="/?category=Accessories#shop" className="hover:text-primary-foreground">Accessories</a></li>
-              <li><a href="/?category=Anklets#shop" className="hover:text-primary-foreground">Anklets</a></li>
-              <li><a href="/?category=Bracelets#shop" className="hover:text-primary-foreground">Bracelets</a></li>
-              <li><a href="/?category=Earrings#shop" className="hover:text-primary-foreground">Earrings</a></li>
-              <li><a href="/?category=Necklaces#shop" className="hover:text-primary-foreground">Necklaces</a></li>
-              <li><a href="/?category=Rings#shop" className="hover:text-primary-foreground">Rings</a></li>
+              {categories.map((category) => (
+                <li key={category.name}>
+                  <a href={`/?category=${encodeURIComponent(category.name)}#shop`} className="hover:text-primary-foreground">
+                    {category.name}
+                  </a>
+                </li>
+              ))}
             </ul>
           </nav>
 
