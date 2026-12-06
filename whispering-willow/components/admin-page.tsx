@@ -28,6 +28,8 @@ export function AdminPage() {
   const [inventoryCounts, setInventoryCounts] = useState<Record<string, string>>({})
   const [inventoryEdited, setInventoryEdited] = useState(false)
   const [isBestSeller, setIsBestSeller] = useState(false)
+  const [isActive, setIsActive] = useState(true)
+  const [visibilityUpdatingId, setVisibilityUpdatingId] = useState<number | null>(null)
   const [form, setForm] = useState<ProductForm>(emptyForm)
   const [password, setPassword] = useState('')
   const [message, setMessage] = useState('')
@@ -163,6 +165,7 @@ export function AdminPage() {
     setInventoryCounts(Object.fromEntries(Object.entries(product.inventory || {}).map(([size, quantity]) => [size, String(quantity)])))
     setInventoryEdited(false)
     setIsBestSeller(product.isBestSeller === true)
+    setIsActive(product.isActive !== false)
     setMessage('')
   }
 
@@ -173,6 +176,7 @@ export function AdminPage() {
     setInventoryCounts({})
     setInventoryEdited(false)
     setIsBestSeller(false)
+    setIsActive(true)
     setMessage('')
   }
 
@@ -194,6 +198,7 @@ export function AdminPage() {
         inventory: Object.fromEntries(inventoryKeys.map((key) => [key, Number(inventoryCounts[key] ?? 1)])),
       } : {}),
       isBestSeller,
+      isActive,
       sizes: Array.from(new Set(form.sizes.split(',').map((size) => size.trim()).filter(Boolean))),
       colors: Array.from(new Set(form.colors.split(',').map((color) => color.trim()).filter(Boolean))),
     }
@@ -240,6 +245,7 @@ export function AdminPage() {
       setInventoryCounts({})
       setInventoryEdited(false)
       setIsBestSeller(false)
+      setIsActive(true)
       setMessage('Product added.')
     }
 
@@ -271,6 +277,36 @@ export function AdminPage() {
       startNewProduct()
     }
     setMessage('Product removed.')
+  }
+
+  const toggleProductVisibility = async (product: Product) => {
+    if (product.id == null) return
+
+    const nextIsActive = product.isActive === false
+    setVisibilityUpdatingId(product.id)
+    setMessage('')
+    try {
+      const response = await fetch('/api/products', {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-admin-password': password,
+        },
+        body: JSON.stringify({ id: product.id, isActive: nextIsActive }),
+      })
+      const result = await response.json() as { error?: string }
+      if (!response.ok) throw new Error(result.error || 'Unable to update product visibility.')
+
+      const updatedProduct = { ...product, isActive: nextIsActive }
+      setProducts((current) => current.map((item) => item.id === product.id ? updatedProduct : item))
+      setSelectedProduct((current) => current && current.id === product.id ? { ...current, isActive: nextIsActive } : current)
+      if (selectedProduct?.id === product.id) setIsActive(nextIsActive)
+      setMessage(nextIsActive ? `${product.name} is now visible on the storefront.` : `${product.name} is hidden from the storefront.`)
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : 'Unable to update product visibility.')
+    } finally {
+      setVisibilityUpdatingId(null)
+    }
   }
 
   if (!isAuthorized) {
@@ -323,8 +359,11 @@ export function AdminPage() {
                   key={product.id ?? product.name}
                   className={`overflow-hidden rounded-2xl border bg-background transition-colors ${selectedProduct?.id === product.id ? 'border-primary' : 'border-border/70'}`}
                 >
-                  <div className="aspect-[4/3] overflow-hidden bg-secondary">
+                  <div className="relative aspect-[4/3] overflow-hidden bg-secondary">
                     <img src={product.image || '/placeholder.svg'} alt={product.name} className="h-full w-full object-cover" />
+                    <span className={`absolute left-3 top-3 rounded-full px-3 py-1 text-[10px] font-medium uppercase tracking-wide ${product.isActive === false ? 'bg-background/90 text-muted-foreground' : 'bg-primary text-primary-foreground'}`}>
+                      {product.isActive === false ? 'Hidden' : 'Visible'}
+                    </span>
                   </div>
                   <div className="p-4">
                     <p className="text-xs uppercase tracking-[0.16em] text-primary">{product.category}</p>
@@ -333,6 +372,16 @@ export function AdminPage() {
                       {product.discountedPrice != null ? <><span className="line-through">{product.price}</span> <span>{product.discountedPrice}</span></> : product.price}
                     </p>
                     <div className="mt-4 flex gap-2">
+                      <button
+                        type="button"
+                        onClick={() => void toggleProductVisibility(product)}
+                        disabled={product.id == null || visibilityUpdatingId === product.id}
+                        aria-pressed={product.isActive !== false}
+                        aria-label={`${product.isActive === false ? 'Show' : 'Hide'} ${product.name} on storefront`}
+                        className="flex-1 rounded-full border border-border px-3 py-2 text-xs text-foreground transition-colors hover:border-primary disabled:opacity-60"
+                      >
+                        {visibilityUpdatingId === product.id ? 'Updating...' : product.isActive === false ? 'Show' : 'Hide'}
+                      </button>
                       <button
                         type="button"
                         onClick={() => selectProduct(product)}
@@ -389,6 +438,17 @@ export function AdminPage() {
                 Available colors (comma-separated, optional)
                 <input name="colors" value={form.colors} onChange={handleFormChange} placeholder="e.g. Silver, Gold, Rose Gold" className="mt-1 w-full rounded-xl border border-border bg-card px-3 py-2 text-sm text-foreground outline-none placeholder:text-muted-foreground" />
                 <span className="mt-1 block">Customers must choose a color. Stock is shared across colors.</span>
+              </label>
+              <label className="flex cursor-pointer items-center justify-between gap-4 rounded-xl border border-border bg-card px-3 py-3 text-sm text-foreground">
+                <span>
+                  <span className="block font-medium">Display on storefront</span>
+                  <span className="mt-1 block text-xs text-muted-foreground">{isActive ? 'Customers can see and buy this item.' : 'Only visible in inventory until enabled.'}</span>
+                </span>
+                <span className="relative inline-flex shrink-0 items-center">
+                  <input type="checkbox" role="switch" checked={isActive} onChange={(event) => setIsActive(event.target.checked)} className="peer sr-only" />
+                  <span aria-hidden="true" className="h-6 w-11 rounded-full bg-muted transition-colors peer-checked:bg-primary peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ring" />
+                  <span aria-hidden="true" className="pointer-events-none absolute left-1 h-4 w-4 rounded-full bg-background transition-transform peer-checked:translate-x-5" />
+                </span>
               </label>
               <fieldset className="rounded-xl border border-border bg-card p-3">
                 <legend className="px-1 text-sm font-medium text-foreground">Inventory quantity</legend>

@@ -5,6 +5,7 @@ import {
   deleteProduct,
   getProducts,
   isProductDatabaseConfigured,
+  setProductActive,
   updateProduct,
 } from '@/lib/products-server'
 import { DEFAULT_INVENTORY_KEY, type Product } from '@/lib/products'
@@ -92,6 +93,9 @@ export async function POST(request: Request) {
     const colors = normalizeColors(product.colors)
     const images = normalizeImages(product.images, product.image?.trim() || '/placeholder.svg')
     const inventory = normalizeInventory(product.inventory, sizes)
+    if (product.isActive !== undefined && typeof product.isActive !== 'boolean') {
+      return NextResponse.json({ error: 'Choose whether this product should be displayed.' }, { status: 400 })
+    }
 
     if (!name || !category || !description || !validSizes(sizes) || !colors || !inventory || !validProductPrices(product.price, product.discountedPrice)) {
       return NextResponse.json(
@@ -112,6 +116,7 @@ export async function POST(request: Request) {
       colors,
       inventory,
       isBestSeller: product.isBestSeller === true,
+      isActive: product.isActive ?? true,
     })
 
     return NextResponse.json({ success: true }, { status: 201 })
@@ -143,6 +148,29 @@ export async function DELETE(request: Request) {
   }
 }
 
+export async function PATCH(request: Request) {
+  if (!isProductDatabaseConfigured()) {
+    return NextResponse.json({ error: 'Product administration is not configured.' }, { status: 503 })
+  }
+
+  if (!(await isAdminRequest(request))) {
+    return NextResponse.json({ error: 'Invalid admin password.' }, { status: 401 })
+  }
+
+  try {
+    const body = await request.json() as { id?: unknown; isActive?: unknown }
+    if (typeof body.id !== 'number' || !Number.isInteger(body.id) || typeof body.isActive !== 'boolean') {
+      return NextResponse.json({ error: 'Choose a valid product and visibility setting.' }, { status: 400 })
+    }
+
+    await setProductActive(body.id, body.isActive)
+    return NextResponse.json({ success: true })
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'Unable to update product visibility.'
+    return NextResponse.json({ error: message }, { status: 500 })
+  }
+}
+
 export async function PUT(request: Request) {
   if (!isProductDatabaseConfigured()) {
     return NextResponse.json({ error: 'Product administration is not configured.' }, { status: 503 })
@@ -163,6 +191,9 @@ export async function PUT(request: Request) {
     const colors = normalizeColors(product.colors)
     const images = normalizeImages(product.images, product.image?.trim() || '/placeholder.svg')
     const inventory = product.inventory === undefined ? undefined : normalizeInventory(product.inventory, sizes)
+    if (product.isActive !== undefined && typeof product.isActive !== 'boolean') {
+      return NextResponse.json({ error: 'Choose whether this product should be displayed.' }, { status: 400 })
+    }
 
     if (typeof id !== 'number' || !Number.isInteger(id) || !name || !category || !description || !validSizes(sizes) || !colors || (product.inventory !== undefined && !inventory) || !validProductPrices(product.price, product.discountedPrice)) {
       return NextResponse.json(
@@ -183,6 +214,7 @@ export async function PUT(request: Request) {
       colors,
       ...(inventory ? { inventory } : {}),
       isBestSeller: product.isBestSeller === true,
+      ...(typeof product.isActive === 'boolean' ? { isActive: product.isActive } : {}),
     })
 
     return NextResponse.json({ success: true })

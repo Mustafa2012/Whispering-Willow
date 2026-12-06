@@ -125,8 +125,13 @@ export async function getProducts(): Promise<Product[]> {
 }
 
 function toProductRow(product: Product) {
-  const { isBestSeller, discountedPrice, ...fields } = product
-  return { ...fields, discounted_price: discountedPrice ?? null, is_best_seller: isBestSeller ?? false }
+  const { isActive, isBestSeller, discountedPrice, ...fields } = product
+  return {
+    ...fields,
+    ...(isActive === undefined ? {} : { is_active: isActive }),
+    discounted_price: discountedPrice ?? null,
+    is_best_seller: isBestSeller ?? false,
+  }
 }
 
 export async function createProduct(product: Product) {
@@ -186,5 +191,30 @@ export async function updateProduct(id: number, product: Product) {
 
   if (!response.ok) {
     throw new Error('Unable to update product in Supabase.')
+  }
+}
+
+export async function setProductActive(id: number, isActive: boolean) {
+  if (!isProductDatabaseConfigured()) {
+    throw new Error('Product database is not configured.')
+  }
+
+  const response = await fetch(`${supabaseUrl}/rest/v1/products?id=eq.${id}`, {
+    method: 'PATCH',
+    headers: {
+      apikey: supabaseServiceRoleKey!,
+      Authorization: `Bearer ${supabaseServiceRoleKey}`,
+      'Content-Type': 'application/json',
+      Prefer: 'return=representation',
+    },
+    body: JSON.stringify({ is_active: isActive }),
+  })
+
+  if (!response.ok) {
+    throw new Error('Unable to update product visibility in Supabase.')
+  }
+  const updatedProducts = await response.json() as Array<{ id: number }>
+  if (!updatedProducts.some((product) => product.id === id)) {
+    throw new Error('Product no longer exists.')
   }
 }
