@@ -5,7 +5,22 @@ export const adminPasswordSessionKey = 'whispering-willow-admin-password'
 
 export async function hasAdminAccess() {
   const sessionPassword = sessionStorage.getItem(adminPasswordSessionKey)
-  if (sessionStorage.getItem(adminSessionKey) === 'true' && sessionPassword) return true
+  if (sessionPassword) {
+    const passwordResponse = await fetch('/api/admin/auth', {
+      headers: { 'x-admin-password': sessionPassword },
+      cache: 'no-store',
+    })
+    if (passwordResponse.ok) {
+      sessionStorage.setItem(adminSessionKey, 'true')
+      return true
+    }
+    if (passwordResponse.status !== 401 && passwordResponse.status !== 403) {
+      throw new Error('Unable to verify your admin credentials. Please try again.')
+    }
+
+    sessionStorage.removeItem(adminPasswordSessionKey)
+    sessionStorage.removeItem(adminSessionKey)
+  }
 
   const response = await fetch('/api/admin/auth', { cache: 'no-store' })
   if (response.ok) {

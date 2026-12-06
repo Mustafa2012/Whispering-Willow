@@ -12,12 +12,10 @@ type CategoryCarouselProps = {
 
 export function CategoryCarousel({ products, categories: storeCategories }: CategoryCarouselProps) {
   const carouselRef = useRef<HTMLDivElement>(null)
-  const trailingCategories = ['Anklets', 'Accessories']
   const configuredCategories = storeCategories.map((category) => category.name)
   const categories = [
-    ...configuredCategories.filter((category) => !trailingCategories.includes(category)),
+    ...configuredCategories,
     ...PRODUCT_CATEGORIES.filter((category) =>
-      !trailingCategories.includes(category) &&
       !configuredCategories.includes(category) &&
       products.some((product) => product.isActive !== false && product.category === category),
     ),
@@ -26,7 +24,6 @@ export function CategoryCarousel({ products, categories: storeCategories }: Cate
       .map((product) => product.category)))
       .filter((category) => !configuredCategories.includes(category) && !PRODUCT_CATEGORIES.some((knownCategory) => knownCategory === category))
       .sort((left, right) => left.localeCompare(right)),
-    ...trailingCategories,
   ]
   const slides = Array.from(new Set(categories)).map((name) => {
     const categoryProducts = products

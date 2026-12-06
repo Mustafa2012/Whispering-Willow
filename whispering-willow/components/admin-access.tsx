@@ -38,22 +38,26 @@ export function AdminAccess() {
     setIsSigningIn(true)
     setMessage('')
 
-    const response = await fetch('/api/admin/auth', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ username, password }),
-    })
-
-    if (!response.ok) {
+    try {
+      const response = await fetch('/api/admin/auth', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username, password }),
+      })
       const result = (await response.json()) as { error?: string }
-      setMessage(result.error || 'Incorrect username or password.')
-      setIsSigningIn(false)
-      return
-    }
+      if (!response.ok) {
+        setMessage(result.error || 'Incorrect username or password.')
+        return
+      }
 
-    sessionStorage.setItem(adminSessionKey, 'true')
-    sessionStorage.setItem(adminPasswordSessionKey, password)
-    window.location.assign('/admin')
+      sessionStorage.setItem(adminSessionKey, 'true')
+      sessionStorage.setItem(adminPasswordSessionKey, password)
+      window.location.assign('/admin')
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : 'Unable to sign in. Please try again.')
+    } finally {
+      setIsSigningIn(false)
+    }
   }
 
   return (

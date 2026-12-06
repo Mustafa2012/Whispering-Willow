@@ -14,7 +14,7 @@ export async function POST(request: Request) {
   const adminUsername = process.env.ADMIN_PANEL_USERNAME
   const adminPassword = process.env.ADMIN_PANEL_PASSWORD
 
-  if (!adminUsername || !adminPassword) {
+  if (!adminUsername?.trim() || !adminPassword) {
     return NextResponse.json(
       { error: 'Admin login is not configured on this deployment.' },
       { status: 503 },
@@ -23,12 +23,14 @@ export async function POST(request: Request) {
 
   try {
     const { username, password } = (await request.json()) as {
-      username?: string
-      password?: string
+      username?: unknown
+      password?: unknown
     }
 
     if (
-      username !== adminUsername ||
+      typeof username !== 'string' ||
+      username.trim() !== adminUsername.trim() ||
+      typeof password !== 'string' ||
       password !== adminPassword
     ) {
       return NextResponse.json({ error: 'Incorrect username or password.' }, { status: 401 })
