@@ -1,7 +1,7 @@
 'use client'
 
-import { ArrowLeft, ArrowRight, Star } from 'lucide-react'
-import { useRef } from 'react'
+import { ArrowLeft, ArrowRight, Star, X } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
 import { isReviewVideo, type StoreReview } from '@/lib/reviews'
 
 type StoreReviewsProps = {
@@ -10,6 +10,18 @@ type StoreReviewsProps = {
 
 export function StoreReviews({ reviews }: StoreReviewsProps) {
   const carouselRef = useRef<HTMLDivElement>(null)
+  const [selectedImage, setSelectedImage] = useState<string | null>(null)
+
+  useEffect(() => {
+    if (!selectedImage) return
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setSelectedImage(null)
+    }
+
+    window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [selectedImage])
 
   const scroll = (direction: -1 | 1) => {
     carouselRef.current?.scrollBy({
@@ -62,7 +74,23 @@ export function StoreReviews({ reviews }: StoreReviewsProps) {
                   ))}
                 </div>
                 <p className="mt-3 whitespace-pre-line text-sm leading-relaxed text-foreground">&ldquo;{review.review_text}&rdquo;</p>
-                {review.images?.length ? <div className="mt-4 flex flex-wrap gap-2">{review.images.map((image) => isReviewVideo(image) ? <video key={image} src={image} controls preload="metadata" aria-label={`Video shared by ${review.reviewer_name}`} className="h-24 max-w-40 border border-border object-cover sm:h-28" /> : <img key={image} src={image} alt={`Photo shared by ${review.reviewer_name}`} className="h-20 w-20 border border-border object-cover sm:h-24 sm:w-24" />)}</div> : null}
+                {review.images?.length ? (
+                  <div className="mt-4 flex flex-wrap gap-2">
+                    {review.images.map((image) => isReviewVideo(image) ? (
+                      <video key={image} src={image} controls preload="metadata" aria-label={`Video shared by ${review.reviewer_name}`} className="h-24 max-w-40 border border-border object-cover sm:h-28" />
+                    ) : (
+                      <button
+                        key={image}
+                        type="button"
+                        onClick={() => setSelectedImage(image)}
+                        aria-label={`View photo shared by ${review.reviewer_name}`}
+                        className="h-20 w-20 overflow-hidden border border-border sm:h-24 sm:w-24"
+                      >
+                        <img src={image} alt={`Photo shared by ${review.reviewer_name}`} className="h-full w-full object-cover" />
+                      </button>
+                    ))}
+                  </div>
+                ) : null}
                 <p className="mt-4 text-sm font-medium text-foreground">{review.reviewer_name}</p>
               </article>
             ))}
@@ -70,6 +98,28 @@ export function StoreReviews({ reviews }: StoreReviewsProps) {
         ) : <p className="border-y border-border/70 py-6 text-sm text-muted-foreground">No customer reviews yet.</p>}
 
       </div>
+      {selectedImage ? (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/90 p-4" onClick={() => setSelectedImage(null)}>
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Review photo"
+            className="relative flex max-h-[90dvh] max-w-[min(90vw,64rem)] items-center justify-center"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <button
+              type="button"
+              onClick={() => setSelectedImage(null)}
+              aria-label="Close photo"
+              autoFocus
+              className="absolute -right-2 -top-2 z-10 rounded-full bg-background p-2 text-foreground shadow"
+            >
+              <X className="h-5 w-5" />
+            </button>
+            <img src={selectedImage} alt="Customer review photo" className="max-h-[85dvh] max-w-full object-contain" />
+          </div>
+        </div>
+      ) : null}
     </section>
   )
 }

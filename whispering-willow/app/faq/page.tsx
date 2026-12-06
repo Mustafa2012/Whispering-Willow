@@ -1,10 +1,14 @@
 import { SiteFooter } from '@/components/site-footer'
 import { SiteHeader } from '@/components/site-header'
 import { FaqSection } from '@/components/faq-section'
+import { getCategories } from '@/lib/categories-server'
 import { getShippingSettings } from '@/lib/shipping-settings-server'
 
 export default async function FaqPage() {
-  const shippingSettings = await getShippingSettings()
+  const [shippingSettings, categories] = await Promise.all([
+    getShippingSettings(),
+    getCategories(),
+  ])
 
   return (
     <>
@@ -12,6 +16,7 @@ export default async function FaqPage() {
         announcementBarEnabled={shippingSettings.announcementBarEnabled}
         freeShippingEnabled={shippingSettings.freeShippingEnabled}
         freeShippingThreshold={shippingSettings.freeShippingThreshold}
+        categories={categories}
       />
       <main>
         <FaqSection />

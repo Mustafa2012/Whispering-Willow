@@ -2,15 +2,15 @@
 
 import Image from 'next/image'
 import { useEffect, useState } from 'react'
-import { LogOut, Menu, Moon, ShoppingBag, Sun, UserRound, X } from 'lucide-react'
+import { ChevronDown, LogOut, Menu, Moon, ShoppingBag, Sun, UserRound, X } from 'lucide-react'
 import { useCart } from '@/components/cart-provider'
 import { CartDrawer } from '@/components/cart-drawer'
 import { customerSupabase, getCustomerAuthHeaders } from '@/lib/customer-browser'
 import { formatPrice, INSTAGRAM_HANDLE, INSTAGRAM_URL } from '@/lib/products'
 import { FORMATTED_CONTACT_PHONE, WHATSAPP_URL } from '@/lib/contact-details'
+import type { StoreCategory } from '@/lib/categories'
 
 const links = [
-  { label: 'Shop', href: '/#shop' },
   { label: 'Our Story', href: '/our-story' },
   { label: 'FAQ', href: '/faq' },
   { label: 'Returns & exchanges', href: '/return-policy' },
@@ -21,10 +21,12 @@ type SiteHeaderProps = {
   announcementBarEnabled: boolean
   freeShippingEnabled: boolean
   freeShippingThreshold: number
+  categories: StoreCategory[]
 }
 
-export function SiteHeader({ announcementBarEnabled, freeShippingEnabled, freeShippingThreshold }: SiteHeaderProps) {
+export function SiteHeader({ announcementBarEnabled, freeShippingEnabled, freeShippingThreshold, categories }: SiteHeaderProps) {
   const [open, setOpen] = useState(false)
+  const [shopOpen, setShopOpen] = useState(false)
   const [cartOpen, setCartOpen] = useState(false)
   const { itemCount } = useCart()
   const [customerEmail, setCustomerEmail] = useState<string | null>(null)
@@ -92,7 +94,10 @@ export function SiteHeader({ announcementBarEnabled, freeShippingEnabled, freeSh
       <div className="mx-auto grid max-w-6xl grid-cols-[1fr_auto_1fr] items-center px-6 py-3">
         <button
           type="button"
-          onClick={() => setOpen((v) => !v)}
+          onClick={() => {
+            setOpen((value) => !value)
+            setShopOpen(false)
+          }}
           className="justify-self-start text-foreground"
           aria-label={open ? 'Close menu' : 'Open menu'}
           aria-expanded={open}
@@ -175,11 +180,43 @@ export function SiteHeader({ announcementBarEnabled, freeShippingEnabled, freeSh
       {open && (
         <nav className="border-t border-border/60 bg-background px-6 py-4">
           <ul className="mx-auto flex max-w-6xl flex-col gap-4 md:flex-row md:justify-center md:gap-8">
+            <li className="md:relative">
+              <button
+                type="button"
+                onClick={() => setShopOpen((value) => !value)}
+                aria-expanded={shopOpen}
+                aria-controls="header-shop-categories"
+                className="flex items-center gap-2 text-base tracking-wide text-muted-foreground"
+              >
+                Shop
+                <ChevronDown className={`h-4 w-4 transition-transform ${shopOpen ? 'rotate-180' : ''}`} />
+              </button>
+              {shopOpen ? (
+                <ul id="header-shop-categories" className="mt-3 space-y-3 border-l border-border pl-4 md:absolute md:z-10 md:min-w-52 md:bg-background md:p-4 md:shadow-lg">
+                  <li>
+                    <a href="/#shop" onClick={() => { setOpen(false); setShopOpen(false) }} className="block text-sm text-muted-foreground hover:text-foreground">
+                      All products
+                    </a>
+                  </li>
+                  {categories.map((category) => (
+                    <li key={category.name}>
+                      <a
+                        href={`/?category=${encodeURIComponent(category.name)}#shop`}
+                        onClick={() => { setOpen(false); setShopOpen(false) }}
+                        className="block text-sm text-muted-foreground hover:text-foreground"
+                      >
+                        {category.name}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
+            </li>
             {links.map((link) => (
               <li key={link.href}>
                 <a
                   href={link.href}
-                  onClick={() => setOpen(false)}
+                  onClick={() => { setOpen(false); setShopOpen(false) }}
                   className="block text-base tracking-wide text-muted-foreground"
                 >
                   {link.label}

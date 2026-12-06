@@ -3,6 +3,7 @@ import type { Metadata } from 'next'
 import { ProductDetail } from '@/components/product-detail'
 import { SiteFooter } from '@/components/site-footer'
 import { SiteHeader } from '@/components/site-header'
+import { getCategories } from '@/lib/categories-server'
 import { slugifyProductName } from '@/lib/products'
 import { getProducts } from '@/lib/products-server'
 import { getShippingSettings } from '@/lib/shipping-settings-server'
@@ -19,7 +20,11 @@ export async function generateMetadata({ params }: ProductPageProps): Promise<Me
 
 export default async function ProductPage({ params }: ProductPageProps) {
   const { slug } = await params
-  const [products, shippingSettings] = await Promise.all([getProducts(), getShippingSettings()])
+  const [products, shippingSettings, categories] = await Promise.all([
+    getProducts(),
+    getShippingSettings(),
+    getCategories(),
+  ])
   const product = products.find((item) => slugifyProductName(item.name) === slug)
   if (!product || product.isActive === false) notFound()
 
@@ -29,6 +34,7 @@ export default async function ProductPage({ params }: ProductPageProps) {
         announcementBarEnabled={shippingSettings.announcementBarEnabled}
         freeShippingEnabled={shippingSettings.freeShippingEnabled}
         freeShippingThreshold={shippingSettings.freeShippingThreshold}
+        categories={categories}
       />
       <ProductDetail
         product={product}

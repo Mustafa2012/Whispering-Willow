@@ -59,8 +59,8 @@ export function ProductDetail({ product, bestSellerProducts }: ProductDetailProp
 
         <div className="grid items-start gap-10 lg:grid-cols-[minmax(0,1.05fr)_minmax(380px,0.95fr)] lg:gap-14">
           <div>
-            <div className="group relative aspect-square cursor-zoom-in overflow-hidden bg-secondary/30">
-              <img src={selectedImage} alt={product.name} className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-150" />
+            <div className="group relative mx-auto aspect-square w-[min(100%,40svh)] cursor-zoom-in overflow-hidden bg-secondary/30 sm:w-full">
+              <img src={selectedImage} alt={product.name} className="h-full w-full object-cover transition-transform duration-500 ease-out md:group-hover:scale-150" />
             </div>
             {images.length > 1 ? (
               <div className="mt-3 flex gap-3 overflow-x-auto pb-2" aria-label="Product images">
