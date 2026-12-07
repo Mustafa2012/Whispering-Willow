@@ -100,8 +100,8 @@ export default function CheckoutPage() {
   async function applyDiscountCode() {
     const code = discountCode.trim().toUpperCase()
     if (!code) return
-    const response = await fetch(`/api/discounts?code=${encodeURIComponent(code)}`)
-    const result = await response.json() as { code?: string; discountType?: 'percentage' | 'fixed'; value?: number; error?: string }
+    const response = await fetch(`/api/discounts?code=${encodeURIComponent(code)}&subtotal=${encodeURIComponent(String(subtotal))}`)
+    const result = await response.json() as { code?: string; discountType?: 'percentage' | 'fixed'; value?: number; minimumSpend?: number; error?: string }
     if (!response.ok || !result.discountType || typeof result.value !== 'number') {
       setAppliedDiscount(0)
       setDiscountMessage(result.error || 'Unable to apply this discount code.')

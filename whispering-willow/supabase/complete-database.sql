@@ -508,7 +508,8 @@ alter table store_settings
   add column if not exists free_shipping_threshold numeric not null default 5000 check (free_shipping_threshold >= 0);
 
 alter table store_settings
-  add column if not exists announcement_bar_enabled boolean not null default true;
+  add column if not exists announcement_bar_enabled boolean not null default true,
+  add column if not exists announcement_bar_text text not null default '';
 
 alter table store_settings
   add column if not exists bank_transfer_enabled boolean not null default true;
@@ -530,12 +531,16 @@ create table if not exists discount_codes (
   code text not null unique,
   discount_type text not null check (discount_type in ('percentage', 'fixed')),
   value numeric not null check (value > 0),
+  minimum_spend numeric not null default 0 check (minimum_spend >= 0),
   is_active boolean not null default true,
   expires_at timestamptz,
   usage_limit integer check (usage_limit is null or usage_limit > 0),
   usage_count integer not null default 0,
   created_at timestamptz not null default now()
 );
+
+alter table discount_codes
+  add column if not exists minimum_spend numeric not null default 0 check (minimum_spend >= 0);
 
 -- ===== Reviews =====
 create table if not exists store_reviews (

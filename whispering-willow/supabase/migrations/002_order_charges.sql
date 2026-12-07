@@ -8,9 +8,13 @@ create table if not exists discount_codes (
 	code text not null unique,
 	discount_type text not null check (discount_type in ('percentage', 'fixed')),
 	value numeric not null check (value > 0),
+	minimum_spend numeric not null default 0 check (minimum_spend >= 0),
 	is_active boolean not null default true,
 	expires_at timestamptz,
 	usage_limit integer check (usage_limit is null or usage_limit > 0),
 	usage_count integer not null default 0,
 	created_at timestamptz not null default now()
 );
+
+alter table discount_codes
+	add column if not exists minimum_spend numeric not null default 0 check (minimum_spend >= 0);

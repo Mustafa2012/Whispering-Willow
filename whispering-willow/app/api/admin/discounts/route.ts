@@ -21,13 +21,14 @@ export async function GET(request: Request) {
 
 export async function POST(request: Request) {
   if ((await unauthorized(request)) || !supabaseUrl || !serviceRoleKey) return NextResponse.json({ error: 'Unauthorized.' }, { status: 401 })
-  const body = await request.json() as { code?: string; discountType?: string; value?: number; expiresAt?: string; usageLimit?: number | null }
+  const body = await request.json() as { code?: string; discountType?: string; value?: number; minimumSpend?: number; expiresAt?: string; usageLimit?: number | null }
   const code = body.code?.trim().toUpperCase()
   const value = Number(body.value)
-  if (!code || !/^[A-Z0-9_-]{3,30}$/.test(code) || !['percentage', 'fixed'].includes(body.discountType || '') || !Number.isFinite(value) || value <= 0 || (body.discountType === 'percentage' && (!Number.isInteger(value) || value > 100))) {
+  const minimumSpend = body.minimumSpend ?? 0
+  if (!code || !/^[A-Z0-9_-]{3,30}$/.test(code) || !['percentage', 'fixed'].includes(body.discountType || '') || !Number.isFinite(value) || value <= 0 || (body.discountType === 'percentage' && (!Number.isInteger(value) || value > 100)) || !Number.isFinite(minimumSpend) || minimumSpend < 0) {
     return NextResponse.json({ error: 'Enter a valid code, discount type, and value.' }, { status: 400 })
   }
-  const response = await fetch(`${supabaseUrl}/rest/v1/discount_codes`, { method: 'POST', headers: { ...adminHeaders(), Prefer: 'return=representation' }, body: JSON.stringify({ code, discount_type: body.discountType, value, expires_at: body.expiresAt || null, usage_limit: body.usageLimit ? Math.floor(body.usageLimit) : null }) })
+  const response = await fetch(`${supabaseUrl}/rest/v1/discount_codes`, { method: 'POST', headers: { ...adminHeaders(), Prefer: 'return=representation' }, body: JSON.stringify({ code, discount_type: body.discountType, value, minimum_spend: minimumSpend, expires_at: body.expiresAt || null, usage_limit: body.usageLimit ? Math.floor(body.usageLimit) : null }) })
   if (!response.ok) return NextResponse.json({ error: 'Unable to create discount code. The code may already exist.' }, { status: 400 })
   return NextResponse.json((await response.json())[0], { status: 201 })
 }

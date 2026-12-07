@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import { getInventoryKey, getProductPrice } from '@/lib/products'
+import { formatPrice, getInventoryKey, getProductPrice } from '@/lib/products'
 import { getProducts, isProductDatabaseConfigured } from '@/lib/products-server'
 import { getCustomerSession } from '@/lib/customer-auth'
 import { calculateOrderTotal, ORDER_DISCOUNT } from '@/lib/order-pricing'
@@ -114,9 +114,11 @@ export async function POST(request: Request) {
     let discount = ORDER_DISCOUNT
     let discountUsageCount = 0
     if (discountCode) {
-      const discountResponse = await fetch(`${supabaseUrl}/rest/v1/discount_codes?select=code,discount_type,value,expires_at,usage_limit,usage_count&code=eq.${encodeURIComponent(discountCode)}&is_active=eq.true&limit=1`, { headers: { apikey: serviceRoleKey!, Authorization: `Bearer ${serviceRoleKey!}` }, cache: 'no-store' })
-      const [discountRow] = await discountResponse.json() as Array<{ code: string; discount_type: 'percentage' | 'fixed'; value: number; expires_at?: string; usage_limit?: number | null; usage_count: number }>
+      const discountResponse = await fetch(`${supabaseUrl}/rest/v1/discount_codes?select=code,discount_type,value,minimum_spend,expires_at,usage_limit,usage_count&code=eq.${encodeURIComponent(discountCode)}&is_active=eq.true&limit=1`, { headers: { apikey: serviceRoleKey!, Authorization: `Bearer ${serviceRoleKey!}` }, cache: 'no-store' })
+      if (!discountResponse.ok) throw new Error('Unable to validate discount code.')
+      const [discountRow] = await discountResponse.json() as Array<{ code: string; discount_type: 'percentage' | 'fixed'; value: number; minimum_spend: number; expires_at?: string; usage_limit?: number | null; usage_count: number }>
       if (!discountRow || (discountRow.expires_at && new Date(discountRow.expires_at) <= new Date()) || (discountRow.usage_limit !== null && discountRow.usage_limit !== undefined && discountRow.usage_count >= discountRow.usage_limit)) throw new Error('That discount code is invalid or has expired.')
+      if (subtotal < Number(discountRow.minimum_spend)) throw new Error(`This code requires a minimum spend of ${formatPrice(Number(discountRow.minimum_spend))}.`)
       discountUsageCount = discountRow.usage_count
       discount = discountRow.discount_type === 'percentage' ? subtotal * Number(discountRow.value) / 100 : Number(discountRow.value)
       discount = Math.min(subtotal, Math.max(0, discount))

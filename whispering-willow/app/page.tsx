@@ -21,6 +21,7 @@ export default async function Page() {
     <>
       <SiteHeader
         announcementBarEnabled={shippingSettings.announcementBarEnabled}
+        announcementBarText={shippingSettings.announcementBarText}
         freeShippingEnabled={shippingSettings.freeShippingEnabled}
         freeShippingThreshold={shippingSettings.freeShippingThreshold}
         giftPackagingEnabled={shippingSettings.giftPackagingEnabled}

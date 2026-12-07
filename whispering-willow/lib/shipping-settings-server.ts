@@ -18,7 +18,7 @@ export async function getShippingSettings(): Promise<ShippingSettings> {
   }
 
   const response = await fetch(
-    `${supabaseUrl}/rest/v1/store_settings?select=announcement_bar_enabled,delivery_charge,free_shipping_enabled,free_shipping_threshold,bank_name,bank_account_name,bank_account_number,bank_transfer_enabled,gift_packaging_enabled,gift_packaging_price&id=eq.true&limit=1`,
+    `${supabaseUrl}/rest/v1/store_settings?select=announcement_bar_enabled,announcement_bar_text,delivery_charge,free_shipping_enabled,free_shipping_threshold,bank_name,bank_account_name,bank_account_number,bank_transfer_enabled,gift_packaging_enabled,gift_packaging_price&id=eq.true&limit=1`,
     {
       headers: {
         apikey: serviceRoleKey!,
@@ -36,6 +36,7 @@ export async function getShippingSettings(): Promise<ShippingSettings> {
 
   const [row] = (await response.json()) as Array<{
     announcement_bar_enabled: boolean
+    announcement_bar_text: string
     delivery_charge: number | string
     free_shipping_enabled: boolean
     free_shipping_threshold: number | string
@@ -56,6 +57,8 @@ export async function getShippingSettings(): Promise<ShippingSettings> {
   const giftPackagingPrice = Number(row.gift_packaging_price)
   if (
     typeof row.announcement_bar_enabled !== 'boolean' ||
+    typeof row.announcement_bar_text !== 'string' ||
+    row.announcement_bar_text.length > 300 ||
     !Number.isFinite(deliveryCharge) ||
     deliveryCharge < 0 ||
     typeof row.free_shipping_enabled !== 'boolean' ||
@@ -70,6 +73,7 @@ export async function getShippingSettings(): Promise<ShippingSettings> {
 
   return {
     announcementBarEnabled: row.announcement_bar_enabled,
+    announcementBarText: row.announcement_bar_text,
     deliveryCharge,
     freeShippingEnabled: row.free_shipping_enabled,
     freeShippingThreshold,

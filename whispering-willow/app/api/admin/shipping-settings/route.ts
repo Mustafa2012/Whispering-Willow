@@ -46,6 +46,7 @@ export async function PATCH(request: Request) {
 
   let body: {
     announcementBarEnabled?: boolean
+    announcementBarText?: string
     deliveryCharge?: number
     freeShippingEnabled?: boolean
     freeShippingThreshold?: number
@@ -64,6 +65,8 @@ export async function PATCH(request: Request) {
 
   if (
     typeof body.announcementBarEnabled !== 'boolean' ||
+    typeof body.announcementBarText !== 'string' ||
+    body.announcementBarText.length > 300 ||
     typeof body.deliveryCharge !== 'number' ||
     !Number.isFinite(body.deliveryCharge) ||
     body.deliveryCharge < 0 ||
@@ -84,7 +87,7 @@ export async function PATCH(request: Request) {
     body.giftPackagingPrice < 0
   ) {
     return NextResponse.json(
-      { error: 'Enter valid bank details, shipping charges, gift packaging price, and a free-shipping threshold.' },
+      { error: 'Enter valid announcement text, bank details, shipping charges, gift packaging price, and a free-shipping threshold.' },
       { status: 400 },
     )
   }
@@ -109,6 +112,7 @@ export async function PATCH(request: Request) {
         },
         body: JSON.stringify({
           announcement_bar_enabled: body.announcementBarEnabled,
+          announcement_bar_text: body.announcementBarText.trim(),
           delivery_charge: body.deliveryCharge,
           free_shipping_enabled: body.freeShippingEnabled,
           free_shipping_threshold: body.freeShippingThreshold,
@@ -140,6 +144,7 @@ export async function PATCH(request: Request) {
 
     return NextResponse.json({
       announcementBarEnabled: body.announcementBarEnabled,
+      announcementBarText: body.announcementBarText.trim(),
       deliveryCharge: body.deliveryCharge,
       freeShippingEnabled: body.freeShippingEnabled,
       freeShippingThreshold: body.freeShippingThreshold,

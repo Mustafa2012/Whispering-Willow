@@ -9,6 +9,7 @@ type DiscountCode = {
   code: string
   discount_type: 'percentage' | 'fixed'
   value: number
+  minimum_spend: number
   is_active: boolean
   expires_at?: string
   usage_limit?: number | null
@@ -17,6 +18,7 @@ type DiscountCode = {
 
 type SettingsForm = {
   announcementBarEnabled: boolean
+  announcementBarText: string
   deliveryCharge: string
   freeShippingEnabled: boolean
   freeShippingThreshold: string
@@ -30,6 +32,7 @@ type SettingsForm = {
 
 const defaultSettings: SettingsForm = {
   announcementBarEnabled: DEFAULT_SHIPPING_SETTINGS.announcementBarEnabled,
+  announcementBarText: DEFAULT_SHIPPING_SETTINGS.announcementBarText,
   deliveryCharge: String(DEFAULT_SHIPPING_SETTINGS.deliveryCharge),
   freeShippingEnabled: DEFAULT_SHIPPING_SETTINGS.freeShippingEnabled,
   freeShippingThreshold: String(DEFAULT_SHIPPING_SETTINGS.freeShippingThreshold),
@@ -50,6 +53,7 @@ export function AdminSettingsPage() {
     code: '',
     discountType: 'percentage',
     value: '',
+    minimumSpend: '',
     expiresAt: '',
     usageLimit: '',
   })
@@ -100,6 +104,7 @@ export function AdminSettingsPage() {
       loadResource<ShippingSettings>('/api/admin/shipping-settings', 'Unable to load store settings.', (result) => {
         setSettings({
           announcementBarEnabled: result.announcementBarEnabled,
+          announcementBarText: result.announcementBarText,
           deliveryCharge: String(result.deliveryCharge),
           freeShippingEnabled: result.freeShippingEnabled,
           freeShippingThreshold: String(result.freeShippingThreshold),
@@ -138,6 +143,7 @@ export function AdminSettingsPage() {
       const saved = result as ShippingSettings
       setSettings({
         announcementBarEnabled: saved.announcementBarEnabled,
+        announcementBarText: saved.announcementBarText,
         deliveryCharge: String(saved.deliveryCharge),
         freeShippingEnabled: saved.freeShippingEnabled,
         freeShippingThreshold: String(saved.freeShippingThreshold),
@@ -165,6 +171,7 @@ export function AdminSettingsPage() {
         code: discountForm.code,
         discountType: discountForm.discountType,
         value: Number(discountForm.value),
+        minimumSpend: discountForm.minimumSpend ? Number(discountForm.minimumSpend) : 0,
         expiresAt: discountForm.expiresAt || undefined,
         usageLimit: discountForm.usageLimit ? Number(discountForm.usageLimit) : null,
       }),
@@ -175,7 +182,7 @@ export function AdminSettingsPage() {
       return
     }
     setDiscountCodes((current) => [result as DiscountCode, ...current])
-    setDiscountForm({ code: '', discountType: 'percentage', value: '', expiresAt: '', usageLimit: '' })
+    setDiscountForm({ code: '', discountType: 'percentage', value: '', minimumSpend: '', expiresAt: '', usageLimit: '' })
     setMessage('Discount code created.')
   }
 
@@ -299,6 +306,18 @@ export function AdminSettingsPage() {
                 />
                 Show the announcement bar at the top of the storefront
               </label>
+              <label className="grid gap-2 text-sm text-foreground">
+                Announcement bar text
+                <textarea
+                  maxLength={300}
+                  rows={2}
+                  value={settings.announcementBarText}
+                  onChange={(event) => setSettings((current) => ({ ...current, announcementBarText: event.target.value }))}
+                  placeholder="Leave blank to show the current delivery and Cash on Delivery message."
+                  className="rounded-xl border border-border bg-card px-3 py-2 outline-none"
+                />
+                <span className="text-xs text-muted-foreground">Leave blank to keep the current automatic message. Maximum 300 characters.</span>
+              </label>
               <label className="flex items-center gap-3 text-sm text-foreground">
                 <input
                   type="checkbox"
@@ -351,18 +370,19 @@ export function AdminSettingsPage() {
               <h2 className="font-serif text-3xl text-foreground">Discount codes</h2>
               <span className="text-sm text-muted-foreground">{discountCodes.length} codes</span>
             </div>
-            <form onSubmit={createDiscountCode} className="grid gap-3 md:grid-cols-5">
+            <form onSubmit={createDiscountCode} className="grid gap-3 md:grid-cols-3">
               <input required value={discountForm.code} onChange={(event) => setDiscountForm((current) => ({ ...current, code: event.target.value.toUpperCase() }))} placeholder="Code e.g. WILLOW10" className="rounded-xl border border-border bg-card px-3 py-2 text-sm outline-none" />
               <select value={discountForm.discountType} onChange={(event) => setDiscountForm((current) => ({ ...current, discountType: event.target.value }))} className="rounded-xl border border-border bg-card px-3 py-2 text-sm outline-none"><option value="percentage">Percentage</option><option value="fixed">Fixed PKR</option></select>
               <input required type="number" min={discountForm.discountType === 'percentage' ? 1 : 0.01} step={discountForm.discountType === 'percentage' ? 1 : 0.01} value={discountForm.value} onChange={(event) => setDiscountForm((current) => ({ ...current, value: event.target.value }))} placeholder="Value" className="rounded-xl border border-border bg-card px-3 py-2 text-sm outline-none" />
+              <input type="number" min="0" step="0.01" value={discountForm.minimumSpend} onChange={(event) => setDiscountForm((current) => ({ ...current, minimumSpend: event.target.value }))} placeholder="Minimum spend (PKR, optional)" className="rounded-xl border border-border bg-card px-3 py-2 text-sm outline-none" />
               <input type="date" value={discountForm.expiresAt} onChange={(event) => setDiscountForm((current) => ({ ...current, expiresAt: event.target.value }))} className="rounded-xl border border-border bg-card px-3 py-2 text-sm outline-none" />
-              <button type="submit" className="rounded-xl bg-primary px-3 py-2 text-sm text-primary-foreground">Create code</button>
-              <input type="number" min="1" value={discountForm.usageLimit} onChange={(event) => setDiscountForm((current) => ({ ...current, usageLimit: event.target.value }))} placeholder="Usage limit (optional)" className="rounded-xl border border-border bg-card px-3 py-2 text-sm outline-none md:col-span-2" />
+              <input type="number" min="1" value={discountForm.usageLimit} onChange={(event) => setDiscountForm((current) => ({ ...current, usageLimit: event.target.value }))} placeholder="Usage limit (optional)" className="rounded-xl border border-border bg-card px-3 py-2 text-sm outline-none" />
+              <button type="submit" className="rounded-xl bg-primary px-3 py-2 text-sm text-primary-foreground md:col-span-3">Create code</button>
             </form>
             <div className="mt-4 space-y-2">
               {discountCodes.map((discount) => (
                 <div key={discount.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border/70 px-4 py-3">
-                  <div><strong className="text-sm text-foreground">{discount.code}</strong><span className="ml-3 text-sm text-muted-foreground">{discount.discount_type === 'percentage' ? `${discount.value}% off` : `${discount.value} PKR off`} · {discount.usage_count}{discount.usage_limit ? `/${discount.usage_limit}` : ''} uses</span></div>
+                  <div><strong className="text-sm text-foreground">{discount.code}</strong><span className="ml-3 text-sm text-muted-foreground">{discount.discount_type === 'percentage' ? `${discount.value}% off` : `${discount.value} PKR off`}{discount.minimum_spend > 0 ? ` · min. spend ${discount.minimum_spend} PKR` : ''} · {discount.usage_count}{discount.usage_limit ? `/${discount.usage_limit}` : ''} uses</span></div>
                   <div className="flex gap-2">
                     <button type="button" onClick={() => void toggleDiscountCode(discount)} className="rounded-full border border-border px-3 py-1 text-xs">{discount.is_active ? 'Active' : 'Inactive'}</button>
                     <button type="button" onClick={() => void deleteDiscountCode(discount)} className="rounded-full border border-destructive/50 px-3 py-1 text-xs text-destructive">Delete</button>
