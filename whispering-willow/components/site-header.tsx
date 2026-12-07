@@ -102,7 +102,7 @@ export function SiteHeader({ announcementBarEnabled, freeShippingEnabled, freeSh
           </div>
         </div>
       ) : null}
-      <div className="relative mx-auto grid h-16 max-w-7xl grid-cols-[1fr_auto_1fr] items-center gap-x-2 px-4 md:px-6">
+      <div className="relative mx-auto grid h-20 max-w-7xl grid-cols-[1fr_auto_1fr] items-center gap-x-2 px-4 sm:h-24 md:px-6">
         <button
           type="button"
           onClick={() => {

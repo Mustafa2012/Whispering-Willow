@@ -8,7 +8,7 @@ export function BrandLogo({ className = '' }: BrandLogoProps) {
   return (
     <a
       href="/"
-      className={`mx-auto flex h-[50px] w-[115px] shrink-0 items-center justify-center overflow-hidden sm:h-[56px] sm:w-[130px] ${className}`}
+      className={`mx-auto flex h-[68px] w-[156px] shrink-0 items-center justify-center overflow-hidden sm:h-[80px] sm:w-[184px] ${className}`}
       aria-label="Whispering Willow home"
     >
       <Image
