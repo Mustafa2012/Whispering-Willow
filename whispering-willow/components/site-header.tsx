@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { ChevronDown, LogOut, Menu, Moon, Search, ShoppingBag, Sun, UserRound, X } from 'lucide-react'
+import { ChevronDown, FileText, Info, LogOut, Menu, MessageCircle, PackageSearch, RotateCcw, Search, ShoppingBag, Star, UserRound, X } from 'lucide-react'
 import { BrandLogo } from '@/components/brand-logo'
 import { useCart } from '@/components/cart-provider'
 import { CartDrawer } from '@/components/cart-drawer'
@@ -10,56 +10,64 @@ import { formatPrice, INSTAGRAM_HANDLE, INSTAGRAM_URL } from '@/lib/products'
 import { FORMATTED_CONTACT_PHONE, WHATSAPP_URL } from '@/lib/contact-details'
 import type { StoreCategory } from '@/lib/categories'
 
-const links = [
-  { label: 'Our Story', href: '/our-story' },
-  { label: 'FAQ', href: '/faq' },
-  { label: 'Returns & exchanges', href: '/return-policy' },
-  { label: 'My orders', href: '/orders' },
+const navigationLinks = [
+  { label: 'Track Your Order', href: '/orders', Icon: PackageSearch },
+  { label: 'Customer Reviews', href: '/#store-reviews-heading', Icon: Star },
+  { label: 'About Us', href: '/our-story', Icon: Info },
+  { label: 'FAQs', href: '/faq', Icon: FileText },
 ]
 
 type SiteHeaderProps = {
   announcementBarEnabled: boolean
   freeShippingEnabled: boolean
   freeShippingThreshold: number
-  giftPackagingEnabled: boolean
   categories: StoreCategory[]
 }
 
-export function SiteHeader({ announcementBarEnabled, freeShippingEnabled, freeShippingThreshold, giftPackagingEnabled, categories }: SiteHeaderProps) {
+export function SiteHeader({ announcementBarEnabled, freeShippingEnabled, freeShippingThreshold, categories }: SiteHeaderProps) {
   const [open, setOpen] = useState(false)
   const [shopOpen, setShopOpen] = useState(false)
   const [cartOpen, setCartOpen] = useState(false)
   const { itemCount } = useCart()
   const [customerEmail, setCustomerEmail] = useState<string | null>(null)
-  const [customerAvatar, setCustomerAvatar] = useState<string | null>(null)
-  const [darkMode, setDarkMode] = useState(false)
+  const [searchOpen, setSearchOpen] = useState(false)
   const [search, setSearch] = useState('')
 
   useEffect(() => {
-    setDarkMode(document.documentElement.classList.contains('dark'))
     setSearch(new URLSearchParams(window.location.search).get('search') || '')
   }, [])
-
-  const toggleDarkMode = () => {
-    const nextDarkMode = !document.documentElement.classList.contains('dark')
-    document.documentElement.classList.toggle('dark', nextDarkMode)
-    localStorage.setItem('theme', nextDarkMode ? 'dark' : 'light')
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', nextDarkMode ? '#252b27' : '#f4f1ea')
-    setDarkMode(nextDarkMode)
-  }
 
   useEffect(() => {
     getCustomerAuthHeaders().then((headers) => fetch('/api/auth/me', { headers })).then((response) => response.json()).then((result: { authenticated: boolean; email?: string; avatarUrl?: string }) => {
       setCustomerEmail(result.authenticated ? result.email || 'Account' : null)
-      setCustomerAvatar(result.authenticated ? result.avatarUrl || null : null)
     })
   }, [])
+
+  useEffect(() => {
+    if (!open) return
+
+    const previousOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setOpen(false)
+        setShopOpen(false)
+      }
+    }
+
+    document.addEventListener('keydown', handleKeyDown)
+    return () => {
+      document.body.style.overflow = previousOverflow
+      document.removeEventListener('keydown', handleKeyDown)
+    }
+  }, [open])
 
   const signOut = async () => {
     await customerSupabase?.auth.signOut()
     await fetch('/api/auth/logout', { method: 'POST' })
     setCustomerEmail(null)
-    setCustomerAvatar(null)
+    setOpen(false)
   }
 
   return (
@@ -94,49 +102,41 @@ export function SiteHeader({ announcementBarEnabled, freeShippingEnabled, freeSh
           </div>
         </div>
       ) : null}
-      <div className="relative mx-auto grid max-w-6xl grid-cols-[1fr_auto_1fr] grid-rows-[auto_auto] items-center gap-x-2 gap-y-1 px-4 py-3 md:grid-cols-[auto_minmax(0,1fr)_auto] md:grid-rows-1 md:gap-y-0 md:px-6">
+      <div className="relative mx-auto grid h-16 max-w-7xl grid-cols-[1fr_auto_1fr] items-center gap-x-2 px-4 md:px-6">
         <button
           type="button"
           onClick={() => {
             setOpen((value) => !value)
             setShopOpen(false)
+            setSearchOpen(false)
           }}
-          className="col-start-1 row-start-2 justify-self-start text-foreground md:row-start-1"
+          className="col-start-1 justify-self-start text-foreground"
           aria-label={open ? 'Close menu' : 'Open menu'}
           aria-expanded={open}
         >
           {open ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
         </button>
 
-        <BrandLogo className="col-span-3 row-start-1 md:absolute md:left-1/2 md:top-1/2 md:col-span-1 md:row-start-auto md:-translate-x-1/2 md:-translate-y-1/2" />
+        <BrandLogo className="col-start-2" />
 
-        <div className="col-span-2 col-start-2 row-start-2 flex min-w-0 items-center justify-self-end gap-0.5 md:col-span-1 md:col-start-3 md:row-start-1 md:gap-2">
-          <form action="/#shop" method="get" role="search" className="flex min-w-0 items-center rounded-full border border-border bg-background px-2">
-            <Search className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-            <label htmlFor="header-product-search" className="sr-only">Search products</label>
-            <input
-              id="header-product-search"
-              type="search"
-              name="search"
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
-              placeholder="Search"
-              className="w-14 min-w-0 bg-transparent py-2 pl-1 text-xs text-foreground outline-none placeholder:text-muted-foreground sm:w-24 sm:text-sm md:w-36"
-            />
-          </form>
+        <div className="col-start-3 flex items-center justify-self-end gap-1">
           <button
             type="button"
-            onClick={toggleDarkMode}
-            className="p-1 text-muted-foreground transition-colors hover:text-foreground sm:p-2"
-            aria-label={darkMode ? 'Switch to light mode' : 'Switch to dark mode'}
-            title={darkMode ? 'Switch to light mode' : 'Switch to dark mode'}
+            onClick={() => {
+              setSearchOpen((value) => !value)
+              setOpen(false)
+              setShopOpen(false)
+            }}
+            className="p-2 text-foreground transition-colors hover:text-primary"
+            aria-label={searchOpen ? 'Close product search' : 'Search products'}
+            aria-expanded={searchOpen}
           >
-            {darkMode ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
+            <Search className="h-5 w-5" />
           </button>
           <button
             type="button"
             onClick={() => setCartOpen(true)}
-            className="relative p-1 text-foreground transition-colors hover:text-primary sm:p-2"
+            className="relative p-2 text-foreground transition-colors hover:text-primary"
             aria-label={`Open cart (${itemCount} items)`}
           >
             <ShoppingBag className="h-6 w-6" />
@@ -146,63 +146,49 @@ export function SiteHeader({ announcementBarEnabled, freeShippingEnabled, freeSh
               </span>
             )}
           </button>
-          {customerEmail ? (
-            <>
-              <button
-                type="button"
-                onClick={() => void signOut()}
-                className="p-1 text-muted-foreground transition-colors hover:text-foreground sm:p-2"
-                title="Sign out"
-                aria-label="Sign out"
-              >
-                <LogOut className="h-4 w-4" />
-              </button>
-              <a
-                href="/orders"
-                className="h-8 w-8 overflow-hidden rounded-full border border-gold/60 sm:h-9 sm:w-9"
-                title={`View orders for ${customerEmail}`}
-                aria-label={`View orders for ${customerEmail}`}
-              >
-                {customerAvatar ? (
-                  <img src={customerAvatar} alt="" className="h-full w-full object-cover" />
-                ) : (
-                  <span className="flex h-full w-full items-center justify-center bg-secondary text-xs text-foreground">
-                    {customerEmail.slice(0, 1).toUpperCase()}
-                  </span>
-                )}
-              </a>
-            </>
-          ) : (
-            <a
-              href="/login"
-              className="p-1 text-muted-foreground transition-colors hover:text-foreground sm:p-2"
-              aria-label="Sign in"
-              title="Sign in"
-            >
-              <UserRound className="h-5 w-5" />
-            </a>
-          )}
         </div>
+        {searchOpen ? (
+          <form action="/#shop" method="get" role="search" className="absolute right-4 top-full z-20 flex w-[min(20rem,calc(100vw-2rem))] items-center rounded-md border border-border bg-background px-3 shadow-lg md:right-6">
+            <Search className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+            <label htmlFor="header-product-search" className="sr-only">Search products</label>
+            <input
+              id="header-product-search"
+              type="search"
+              name="search"
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              placeholder="Search products"
+              autoFocus
+              className="w-full min-w-0 bg-transparent py-3 pl-2 text-sm text-foreground outline-none placeholder:text-muted-foreground"
+            />
+          </form>
+        ) : null}
       </div>
 
       {open && (
-        <nav className="border-t border-border/60 bg-background px-6 py-4">
-          <ul className="mx-auto flex max-w-6xl flex-col gap-4 md:flex-row md:justify-center md:gap-8">
-            <li className="md:relative">
+        <>
+          <button
+            type="button"
+            className="absolute left-0 top-full z-40 h-[100dvh] w-full cursor-default bg-black/30"
+            aria-label="Close menu"
+            onClick={() => { setOpen(false); setShopOpen(false) }}
+          />
+          <nav aria-label="Main navigation" className="absolute left-0 top-full z-50 max-h-[calc(100dvh-7rem)] w-[min(390px,90vw)] overflow-y-auto border-r border-border/60 bg-background px-5 py-5 shadow-xl">
+            <div className="border-b border-border/70 pb-5">
               <button
                 type="button"
                 onClick={() => setShopOpen((value) => !value)}
                 aria-expanded={shopOpen}
                 aria-controls="header-shop-categories"
-                className="flex items-center gap-2 text-base tracking-wide text-muted-foreground"
+                className="flex w-full items-center justify-between py-2 text-left text-base font-medium text-foreground"
               >
-                Shop
+                Shop by category
                 <ChevronDown className={`h-4 w-4 transition-transform ${shopOpen ? 'rotate-180' : ''}`} />
               </button>
               {shopOpen ? (
-                <ul id="header-shop-categories" className="mt-3 space-y-3 border-l border-border pl-4 md:absolute md:z-10 md:min-w-52 md:bg-background md:p-4 md:shadow-lg">
+                <ul id="header-shop-categories" className="mt-2 space-y-1 pl-2">
                   <li>
-                    <a href="/#shop" onClick={() => { setOpen(false); setShopOpen(false) }} className="block text-sm text-muted-foreground hover:text-foreground">
+                    <a href="/#shop" onClick={() => { setOpen(false); setShopOpen(false) }} className="block py-2 text-sm text-muted-foreground hover:text-foreground">
                       All products
                     </a>
                   </li>
@@ -211,7 +197,7 @@ export function SiteHeader({ announcementBarEnabled, freeShippingEnabled, freeSh
                       <a
                         href={`/?category=${encodeURIComponent(category.name)}#shop`}
                         onClick={() => { setOpen(false); setShopOpen(false) }}
-                        className="block text-sm text-muted-foreground hover:text-foreground"
+                        className="block py-2 text-sm text-muted-foreground hover:text-foreground"
                       >
                         {category.name}
                       </a>
@@ -219,23 +205,68 @@ export function SiteHeader({ announcementBarEnabled, freeShippingEnabled, freeSh
                   ))}
                 </ul>
               ) : null}
-            </li>
-            {giftPackagingEnabled ? (
-              <li className="text-base tracking-wide text-muted-foreground">Gift Packaging</li>
-            ) : null}
-            {links.map((link) => (
-              <li key={link.href}>
-                <a
-                  href={link.href}
-                  onClick={() => { setOpen(false); setShopOpen(false) }}
-                  className="block text-base tracking-wide text-muted-foreground"
-                >
-                  {link.label}
-                </a>
-              </li>
-            ))}
-          </ul>
-        </nav>
+            </div>
+
+            <ul className="divide-y divide-border/70 border-b border-border/70 py-2">
+              {navigationLinks.map(({ label, href, Icon }) => (
+                <li key={href}>
+                  <a
+                    href={href}
+                    onClick={() => { setOpen(false); setShopOpen(false) }}
+                    className="flex items-center gap-4 py-3.5 text-sm text-foreground"
+                  >
+                    <Icon className="h-5 w-5 shrink-0" aria-hidden="true" />
+                    {label}
+                  </a>
+                </li>
+              ))}
+            </ul>
+
+            <section className="border-b border-border/70 py-5">
+              <h2 className="text-xs uppercase tracking-[0.16em] text-muted-foreground">Here to help</h2>
+              <ul className="mt-2">
+                <li>
+                  <a href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer" className="flex items-center gap-4 py-3 text-sm text-foreground">
+                    <MessageCircle className="h-5 w-5 shrink-0" aria-hidden="true" />
+                    Contact
+                  </a>
+                </li>
+                <li>
+                  <a href="/return-policy" onClick={() => setOpen(false)} className="flex items-center gap-4 py-3 text-sm text-foreground">
+                    <RotateCcw className="h-5 w-5 shrink-0" aria-hidden="true" />
+                    Refund, Return &amp; Exchange
+                  </a>
+                </li>
+              </ul>
+            </section>
+
+            <section className="py-5">
+              <h2 className="text-lg text-foreground">My Account</h2>
+              {customerEmail ? (
+                <div className="mt-4 flex flex-col gap-3">
+                  <p className="truncate text-sm text-muted-foreground">{customerEmail}</p>
+                  <a href="/orders" onClick={() => setOpen(false)} className="flex items-center gap-3 border border-border px-4 py-3 text-sm text-foreground">
+                    <UserRound className="h-4 w-4" aria-hidden="true" />
+                    My orders
+                  </a>
+                  <button type="button" onClick={() => void signOut()} className="flex items-center gap-3 border border-border px-4 py-3 text-left text-sm text-foreground">
+                    <LogOut className="h-4 w-4" aria-hidden="true" />
+                    Sign out
+                  </button>
+                </div>
+              ) : (
+                <div className="mt-4 grid gap-3">
+                  <a href="/login" onClick={() => setOpen(false)} className="bg-accent px-4 py-3 text-center text-sm text-accent-foreground">
+                    Log in
+                  </a>
+                  <a href="/login" onClick={() => setOpen(false)} className="border border-border px-4 py-3 text-center text-sm text-foreground">
+                    Register
+                  </a>
+                </div>
+              )}
+            </section>
+          </nav>
+        </>
       )}
       <CartDrawer isOpen={cartOpen} onClose={() => setCartOpen(false)} />
     </header>

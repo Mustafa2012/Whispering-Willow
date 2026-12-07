@@ -34,7 +34,6 @@ export default async function ProductPage({ params }: ProductPageProps) {
         announcementBarEnabled={shippingSettings.announcementBarEnabled}
         freeShippingEnabled={shippingSettings.freeShippingEnabled}
         freeShippingThreshold={shippingSettings.freeShippingThreshold}
-        giftPackagingEnabled={shippingSettings.giftPackagingEnabled}
         categories={categories}
       />
       <ProductDetail

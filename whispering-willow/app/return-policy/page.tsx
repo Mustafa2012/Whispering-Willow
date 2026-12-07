@@ -76,7 +76,6 @@ export default async function ReturnPolicyPage() {
         announcementBarEnabled={shippingSettings.announcementBarEnabled}
         freeShippingEnabled={shippingSettings.freeShippingEnabled}
         freeShippingThreshold={shippingSettings.freeShippingThreshold}
-        giftPackagingEnabled={shippingSettings.giftPackagingEnabled}
         categories={categories}
       />
       <main className="bg-secondary/30 text-[#2d3933]">
