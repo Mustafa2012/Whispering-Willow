@@ -19,6 +19,8 @@ export default function CheckoutPage() {
   const { items, subtotal, clearCart, refreshCart } = useCart()
   const [paymentMethod, setPaymentMethod] = useState<'cod' | 'bank_transfer'>('cod')
   const [giftPackaging, setGiftPackaging] = useState(false)
+  const [includeGiftNote, setIncludeGiftNote] = useState(false)
+  const [giftNote, setGiftNote] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [isUploading, setIsUploading] = useState(false)
   const [proofUrl, setProofUrl] = useState('')
@@ -71,6 +73,8 @@ export default function CheckoutPage() {
         customerName: form.get('customerName'), email: form.get('email'), phone: form.get('phone'), address: form.get('address'), notes: form.get('notes'), paymentMethod,
         transactionReference: form.get('transactionReference'), proofUrl, items: items.map((item) => ({ name: item.name, quantity: item.quantity, selectedSize: item.selectedSize, selectedColor: item.selectedColor })),
         giftPackaging,
+        includeGiftNote,
+        giftNote,
         discountCode: discountCode || undefined,
       }),
     })
@@ -141,7 +145,14 @@ export default function CheckoutPage() {
           <textarea name="address" required rows={4} placeholder="Complete delivery address" className="w-full rounded-xl border border-border bg-card px-4 py-3 text-sm outline-none" />
           {shippingSettings.giftPackagingEnabled ? <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-border bg-card p-4">
             <span className="relative mt-0.5 inline-flex shrink-0 items-center">
-              <input type="checkbox" role="switch" checked={giftPackaging} onChange={(event) => setGiftPackaging(event.target.checked)} className="peer sr-only" />
+              <input type="checkbox" role="switch" checked={giftPackaging} onChange={(event) => {
+                const enabled = event.target.checked
+                setGiftPackaging(enabled)
+                if (!enabled) {
+                  setIncludeGiftNote(false)
+                  setGiftNote('')
+                }
+              }} className="peer sr-only" />
               <span aria-hidden="true" className="h-6 w-11 rounded-full bg-muted transition-colors peer-checked:bg-primary peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ring" />
               <span aria-hidden="true" className="pointer-events-none absolute left-1 h-4 w-4 rounded-full bg-background transition-transform peer-checked:translate-x-5" />
             </span>
@@ -150,6 +161,25 @@ export default function CheckoutPage() {
               <span className="mt-1 block text-xs text-muted-foreground">Gift packaging ({formatPrice(shippingSettings.giftPackagingPrice)}). No receipt will be included.</span>
             </span>
           </label> : null}
+          {shippingSettings.giftPackagingEnabled && giftPackaging ? (
+            <div className="space-y-3 rounded-xl border border-border bg-card p-4">
+              <label className="flex items-center gap-3 text-sm text-foreground">
+                <input type="checkbox" checked={includeGiftNote} onChange={(event) => setIncludeGiftNote(event.target.checked)} className="h-4 w-4 accent-primary" />
+                Add a note to the gift
+              </label>
+              {includeGiftNote ? (
+                <textarea
+                  required
+                  maxLength={500}
+                  rows={3}
+                  value={giftNote}
+                  onChange={(event) => setGiftNote(event.target.value)}
+                  placeholder="Write your gift note (up to 500 characters)"
+                  className="w-full rounded-xl border border-border bg-background px-4 py-3 text-sm outline-none"
+                />
+              ) : null}
+            </div>
+          ) : null}
           <div className={`grid gap-3 ${shippingSettings.bankTransferEnabled ? 'sm:grid-cols-2' : ''}`}><label className={`rounded-xl border p-4 ${paymentMethod === 'cod' ? 'border-primary bg-primary/5' : 'border-border'}`}><input type="radio" checked={paymentMethod === 'cod'} onChange={() => setPaymentMethod('cod')} className="mr-2" />Cash on delivery</label>{shippingSettings.bankTransferEnabled ? <label className={`rounded-xl border p-4 ${paymentMethod === 'bank_transfer' ? 'border-primary bg-primary/5' : 'border-border'}`}><input type="radio" checked={paymentMethod === 'bank_transfer'} onChange={() => setPaymentMethod('bank_transfer')} className="mr-2" />Bank transfer</label> : null}</div>
           {paymentMethod === 'bank_transfer' && shippingSettings.bankTransferEnabled ? <div className="space-y-3 rounded-xl bg-secondary/30 p-4 text-sm"><p className="font-medium">Bank: {shippingSettings.bankName}</p><p>Account name: {brandCopy(shippingSettings.bankAccountName)}</p><p>Account number: {shippingSettings.bankAccountNumber}</p><input name="transactionReference" required placeholder="Transaction reference" className="w-full rounded-xl border border-border bg-card px-4 py-3 outline-none" /><label className="block rounded-xl border border-dashed border-primary/50 p-4 text-center"><span className="block text-muted-foreground">{isUploading ? 'Uploading proof...' : proofUrl ? 'Proof uploaded' : 'Upload transaction proof'}</span><input type="file" accept="image/*" required={!proofUrl} onChange={(event) => void uploadProof(event.target.files?.[0])} className="sr-only" /></label></div> : null}
           <textarea name="notes" rows={3} placeholder="Order notes (optional)" className="w-full rounded-xl border border-border bg-card px-4 py-3 text-sm outline-none" />

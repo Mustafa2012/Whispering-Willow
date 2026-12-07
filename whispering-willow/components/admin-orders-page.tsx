@@ -13,6 +13,7 @@ type AdminOrder = {
   address: string
   payment_method: string
   gift_packaging?: boolean
+  gift_note?: string | null
   transaction_reference?: string
   proof_url?: string
   notes?: string
@@ -182,6 +183,7 @@ export function AdminOrdersPage() {
                     <p className="mt-1 text-sm text-muted-foreground">{order.email} · {order.phone}</p>
                     <p className="mt-3 text-sm text-foreground">{order.address}</p>
                     {order.gift_packaging ? <p className="mt-3 inline-flex rounded-full bg-primary/10 px-3 py-1 text-xs font-medium text-primary">Gift packaging — no receipt in package</p> : null}
+                    {order.gift_note ? <p className="mt-3 whitespace-pre-line text-sm text-foreground"><span className="font-medium">Gift note:</span> {order.gift_note}</p> : null}
                     <p className="mt-2 text-xs text-muted-foreground">Placed {new Date(order.created_at).toLocaleString()}</p>
                     {order.order_items?.length ? <div className="mt-4 space-y-1 border-t border-border/60 pt-3">{order.order_items.map((item) => <p key={item.id} className="text-sm text-muted-foreground">{item.quantity} × {item.name}{item.selected_size ? ` (Size ${item.selected_size})` : ''}{item.selected_color ? ` (${item.selected_color})` : ''} <span className="text-foreground">(PKR {Number(item.total).toLocaleString('en-PK')})</span></p>)}</div> : null}
                     {order.notes ? <p className="mt-3 text-sm text-muted-foreground">Customer note: {order.notes}</p> : null}

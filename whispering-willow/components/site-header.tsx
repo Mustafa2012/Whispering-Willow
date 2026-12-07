@@ -216,6 +216,9 @@ export function SiteHeader({ announcementBarEnabled, announcementBarText, freeSh
             </div>
 
             <ul className="divide-y divide-border/70 border-b border-border/70 py-2">
+              {giftPackagingEnabled ? (
+                <li className="py-3.5 text-sm text-foreground">Gift Packaging</li>
+              ) : null}
               {navigationLinks.map(({ label, href, Icon }) => (
                 <li key={href}>
                   <a
@@ -228,9 +231,6 @@ export function SiteHeader({ announcementBarEnabled, announcementBarText, freeSh
                   </a>
                 </li>
               ))}
-              {giftPackagingEnabled ? (
-                <li className="py-3.5 text-sm text-foreground">Gift Packaging</li>
-              ) : null}
             </ul>
 
             <section className="border-b border-border/70 py-5">
@@ -265,7 +265,7 @@ export function SiteHeader({ announcementBarEnabled, announcementBarText, freeSh
                   </button>
                 </div>
               ) : (
-                <a href="/login" onClick={() => setOpen(false)} className="mt-4 block bg-accent px-4 py-3 text-center text-sm text-accent-foreground transition-colors hover:bg-accent/90">
+                <a href="/login" onClick={() => setOpen(false)} className="mt-4 block rounded-full bg-primary px-4 py-3 text-center text-sm text-primary-foreground transition-opacity hover:opacity-90">
                   Log in
                 </a>
               )}

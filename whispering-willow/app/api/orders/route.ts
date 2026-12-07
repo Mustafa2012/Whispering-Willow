@@ -17,6 +17,8 @@ type OrderRequest = {
   proofUrl?: string
   notes?: string
   giftPackaging?: boolean
+  includeGiftNote?: boolean
+  giftNote?: string
   items?: Array<{ name?: string; quantity?: number; selectedSize?: string; selectedColor?: string }>
 }
 
@@ -33,11 +35,11 @@ export async function GET(request: Request) {
   if (!user || !email) return NextResponse.json({ error: 'Please sign in to view your orders.' }, { status: 401 })
 
   const headers = { apikey: serviceRoleKey, Authorization: `Bearer ${serviceRoleKey}` }
-    const ordersResponse = await fetch(`${supabaseUrl}/rest/v1/orders?select=id,order_number,email,total,subtotal,discount,discount_code,delivery_charge,status,payment_method,created_at,address&email=eq.${encodeURIComponent(email)}&order=created_at.desc`, { headers, cache: 'no-store' })
+    const ordersResponse = await fetch(`${supabaseUrl}/rest/v1/orders?select=id,order_number,email,total,subtotal,discount,discount_code,delivery_charge,status,payment_method,created_at,address,gift_note&email=eq.${encodeURIComponent(email)}&order=created_at.desc`, { headers, cache: 'no-store' })
   if (ordersResponse.status === 404) return NextResponse.json({ error: 'Order tables are not set up yet. Run supabase/migrations/001_store.sql in your Supabase SQL editor.' }, { status: 503 })
   if (!ordersResponse.ok) return NextResponse.json({ error: 'Unable to load order history.' }, { status: 500 })
 
-    const orders = await ordersResponse.json() as Array<{ id: number; order_number: string; email: string; total: number; subtotal: number; discount: number; discount_code?: string; delivery_charge: number; status: string; payment_method: string; created_at: string; address: string }>
+    const orders = await ordersResponse.json() as Array<{ id: number; order_number: string; email: string; total: number; subtotal: number; discount: number; discount_code?: string; delivery_charge: number; status: string; payment_method: string; created_at: string; address: string; gift_note?: string | null }>
   if (orders.length === 0) return NextResponse.json([])
 
   const orderIds = orders.map((order) => order.id).join(',')
@@ -85,6 +87,19 @@ export async function POST(request: Request) {
     if (body.giftPackaging && !shippingSettings.giftPackagingEnabled) {
       return NextResponse.json({ error: 'Gift packaging is currently unavailable.' }, { status: 400 })
     }
+    if (body.includeGiftNote !== undefined && typeof body.includeGiftNote !== 'boolean') {
+      return NextResponse.json({ error: 'Choose a valid gift note option.' }, { status: 400 })
+    }
+    if (body.giftNote !== undefined && (typeof body.giftNote !== 'string' || body.giftNote.length > 500)) {
+      return NextResponse.json({ error: 'Gift notes must be 500 characters or fewer.' }, { status: 400 })
+    }
+    const giftNote = body.includeGiftNote ? body.giftNote?.trim() : ''
+    if (body.includeGiftNote && !body.giftPackaging) {
+      return NextResponse.json({ error: 'Gift notes are only available with gift packaging.' }, { status: 400 })
+    }
+    if (body.includeGiftNote && !giftNote) {
+      return NextResponse.json({ error: 'Enter the message for your gift note.' }, { status: 400 })
+    }
 
     const products = await getProducts()
     const orderItems = items.map((item) => {
@@ -126,7 +141,7 @@ export async function POST(request: Request) {
     const giftPackagingCharge = body.giftPackaging ? shippingSettings.giftPackagingPrice : 0
     const total = calculateOrderTotal(subtotal, discount, deliveryCharge + giftPackagingCharge)
     const headers = { apikey: serviceRoleKey!, Authorization: `Bearer ${serviceRoleKey}`, 'Content-Type': 'application/json' }
-    const orderPayload = { user_id: user.id, customer_name: customerName, email, phone, address, payment_method: paymentMethod, transaction_reference: body.transactionReference?.trim() || null, proof_url: body.proofUrl?.trim() || null, notes: body.notes?.trim() || null, gift_packaging: body.giftPackaging === true, subtotal, discount, discount_code: discountCode || null, delivery_charge: deliveryCharge, total, status: 'pending' }
+    const orderPayload = { user_id: user.id, customer_name: customerName, email, phone, address, payment_method: paymentMethod, transaction_reference: body.transactionReference?.trim() || null, proof_url: body.proofUrl?.trim() || null, notes: body.notes?.trim() || null, gift_packaging: body.giftPackaging === true, gift_note: giftNote || null, subtotal, discount, discount_code: discountCode || null, delivery_charge: deliveryCharge, total, status: 'pending' }
     const orderResponse = await fetch(`${supabaseUrl}/rest/v1/rpc/create_order_with_inventory`, {
       method: 'POST',
       headers,
