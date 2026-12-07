@@ -1,30 +1,31 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { ChevronDown, FileText, Info, LogOut, Menu, MessageCircle, PackageSearch, RotateCcw, Search, ShoppingBag, Star, UserRound, X } from 'lucide-react'
+import { ChevronDown, Menu, Search, ShoppingBag, X } from 'lucide-react'
 import { BrandLogo } from '@/components/brand-logo'
 import { useCart } from '@/components/cart-provider'
 import { CartDrawer } from '@/components/cart-drawer'
-import { customerSupabase, getCustomerAuthHeaders } from '@/lib/customer-browser'
+import { getCustomerAuthHeaders } from '@/lib/customer-browser'
 import { formatPrice, INSTAGRAM_HANDLE, INSTAGRAM_URL } from '@/lib/products'
 import { FORMATTED_CONTACT_PHONE, WHATSAPP_URL } from '@/lib/contact-details'
 import type { StoreCategory } from '@/lib/categories'
 
-const navigationLinks = [
-  { label: 'Track Your Order', href: '/orders', Icon: PackageSearch },
-  { label: 'Customer Reviews', href: '/#store-reviews-heading', Icon: Star },
-  { label: 'About Us', href: '/our-story', Icon: Info },
-  { label: 'FAQs', href: '/faq', Icon: FileText },
+const links = [
+  { label: 'Our Story', href: '/our-story' },
+  { label: 'FAQ', href: '/faq' },
+  { label: 'Returns & exchanges', href: '/return-policy' },
+  { label: 'My orders', href: '/orders' },
 ]
 
 type SiteHeaderProps = {
   announcementBarEnabled: boolean
   freeShippingEnabled: boolean
   freeShippingThreshold: number
+  giftPackagingEnabled: boolean
   categories: StoreCategory[]
 }
 
-export function SiteHeader({ announcementBarEnabled, freeShippingEnabled, freeShippingThreshold, categories }: SiteHeaderProps) {
+export function SiteHeader({ announcementBarEnabled, freeShippingEnabled, freeShippingThreshold, giftPackagingEnabled, categories }: SiteHeaderProps) {
   const [open, setOpen] = useState(false)
   const [shopOpen, setShopOpen] = useState(false)
   const [cartOpen, setCartOpen] = useState(false)
@@ -38,16 +39,13 @@ export function SiteHeader({ announcementBarEnabled, freeShippingEnabled, freeSh
   }, [])
 
   useEffect(() => {
-    getCustomerAuthHeaders().then((headers) => fetch('/api/auth/me', { headers })).then((response) => response.json()).then((result: { authenticated: boolean; email?: string; avatarUrl?: string }) => {
+    getCustomerAuthHeaders().then((headers) => fetch('/api/auth/me', { headers })).then((response) => response.json()).then((result: { authenticated: boolean; email?: string }) => {
       setCustomerEmail(result.authenticated ? result.email || 'Account' : null)
     })
   }, [])
 
   useEffect(() => {
     if (!open) return
-
-    const previousOverflow = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
 
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
@@ -57,18 +55,8 @@ export function SiteHeader({ announcementBarEnabled, freeShippingEnabled, freeSh
     }
 
     document.addEventListener('keydown', handleKeyDown)
-    return () => {
-      document.body.style.overflow = previousOverflow
-      document.removeEventListener('keydown', handleKeyDown)
-    }
+    return () => document.removeEventListener('keydown', handleKeyDown)
   }, [open])
-
-  const signOut = async () => {
-    await customerSupabase?.auth.signOut()
-    await fetch('/api/auth/logout', { method: 'POST' })
-    setCustomerEmail(null)
-    setOpen(false)
-  }
 
   return (
     <header className="sticky top-0 z-50 border-b border-border/60 bg-background/85 backdrop-blur-md">
@@ -166,29 +154,23 @@ export function SiteHeader({ announcementBarEnabled, freeShippingEnabled, freeSh
       </div>
 
       {open && (
-        <>
-          <button
-            type="button"
-            className="absolute left-0 top-full z-40 h-[100dvh] w-full cursor-default bg-black/30"
-            aria-label="Close menu"
-            onClick={() => { setOpen(false); setShopOpen(false) }}
-          />
-          <nav aria-label="Main navigation" className="absolute left-0 top-full z-50 max-h-[calc(100dvh-7rem)] w-[min(390px,90vw)] overflow-y-auto border-r border-border/60 bg-background px-5 py-5 shadow-xl">
-            <div className="border-b border-border/70 pb-5">
+        <nav className="border-t border-border/60 bg-background px-6 py-4">
+          <ul className="mx-auto flex max-w-6xl flex-col gap-4 md:flex-row md:justify-center md:gap-8">
+            <li className="md:relative">
               <button
                 type="button"
                 onClick={() => setShopOpen((value) => !value)}
                 aria-expanded={shopOpen}
                 aria-controls="header-shop-categories"
-                className="flex w-full items-center justify-between py-2 text-left text-base font-medium text-foreground"
+                className="flex items-center gap-2 text-base tracking-wide text-muted-foreground"
               >
-                Shop by category
+                Shop
                 <ChevronDown className={`h-4 w-4 transition-transform ${shopOpen ? 'rotate-180' : ''}`} />
               </button>
               {shopOpen ? (
-                <ul id="header-shop-categories" className="mt-2 space-y-1 pl-2">
+                <ul id="header-shop-categories" className="mt-3 space-y-3 border-l border-border pl-4 md:absolute md:z-10 md:min-w-52 md:bg-background md:p-4 md:shadow-lg">
                   <li>
-                    <a href="/#shop" onClick={() => { setOpen(false); setShopOpen(false) }} className="block py-2 text-sm text-muted-foreground hover:text-foreground">
+                    <a href="/#shop" onClick={() => { setOpen(false); setShopOpen(false) }} className="block text-sm text-muted-foreground hover:text-foreground">
                       All products
                     </a>
                   </li>
@@ -197,7 +179,7 @@ export function SiteHeader({ announcementBarEnabled, freeShippingEnabled, freeSh
                       <a
                         href={`/?category=${encodeURIComponent(category.name)}#shop`}
                         onClick={() => { setOpen(false); setShopOpen(false) }}
-                        className="block py-2 text-sm text-muted-foreground hover:text-foreground"
+                        className="block text-sm text-muted-foreground hover:text-foreground"
                       >
                         {category.name}
                       </a>
@@ -205,68 +187,32 @@ export function SiteHeader({ announcementBarEnabled, freeShippingEnabled, freeSh
                   ))}
                 </ul>
               ) : null}
-            </div>
-
-            <ul className="divide-y divide-border/70 border-b border-border/70 py-2">
-              {navigationLinks.map(({ label, href, Icon }) => (
-                <li key={href}>
-                  <a
-                    href={href}
-                    onClick={() => { setOpen(false); setShopOpen(false) }}
-                    className="flex items-center gap-4 py-3.5 text-sm text-foreground"
-                  >
-                    <Icon className="h-5 w-5 shrink-0" aria-hidden="true" />
-                    {label}
-                  </a>
-                </li>
-              ))}
-            </ul>
-
-            <section className="border-b border-border/70 py-5">
-              <h2 className="text-xs uppercase tracking-[0.16em] text-muted-foreground">Here to help</h2>
-              <ul className="mt-2">
-                <li>
-                  <a href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer" className="flex items-center gap-4 py-3 text-sm text-foreground">
-                    <MessageCircle className="h-5 w-5 shrink-0" aria-hidden="true" />
-                    Contact
-                  </a>
-                </li>
-                <li>
-                  <a href="/return-policy" onClick={() => setOpen(false)} className="flex items-center gap-4 py-3 text-sm text-foreground">
-                    <RotateCcw className="h-5 w-5 shrink-0" aria-hidden="true" />
-                    Refund, Return &amp; Exchange
-                  </a>
-                </li>
-              </ul>
-            </section>
-
-            <section className="py-5">
-              <h2 className="text-lg text-foreground">My Account</h2>
-              {customerEmail ? (
-                <div className="mt-4 flex flex-col gap-3">
-                  <p className="truncate text-sm text-muted-foreground">{customerEmail}</p>
-                  <a href="/orders" onClick={() => setOpen(false)} className="flex items-center gap-3 border border-border px-4 py-3 text-sm text-foreground">
-                    <UserRound className="h-4 w-4" aria-hidden="true" />
-                    My orders
-                  </a>
-                  <button type="button" onClick={() => void signOut()} className="flex items-center gap-3 border border-border px-4 py-3 text-left text-sm text-foreground">
-                    <LogOut className="h-4 w-4" aria-hidden="true" />
-                    Sign out
-                  </button>
-                </div>
-              ) : (
-                <div className="mt-4 grid gap-3">
-                  <a href="/login" onClick={() => setOpen(false)} className="bg-accent px-4 py-3 text-center text-sm text-accent-foreground">
-                    Log in
-                  </a>
-                  <a href="/login" onClick={() => setOpen(false)} className="border border-border px-4 py-3 text-center text-sm text-foreground">
-                    Register
-                  </a>
-                </div>
-              )}
-            </section>
-          </nav>
-        </>
+            </li>
+            {giftPackagingEnabled ? (
+              <li className="text-base tracking-wide text-muted-foreground">Gift Packaging</li>
+            ) : null}
+            {links.map((link) => (
+              <li key={link.href}>
+                <a
+                  href={link.href}
+                  onClick={() => { setOpen(false); setShopOpen(false) }}
+                  className="block text-base tracking-wide text-muted-foreground"
+                >
+                  {link.label}
+                </a>
+              </li>
+            ))}
+            <li>
+              <a
+                href={customerEmail ? '/orders' : '/login'}
+                onClick={() => { setOpen(false); setShopOpen(false) }}
+                className="block text-base tracking-wide text-muted-foreground"
+              >
+                My Account
+              </a>
+            </li>
+          </ul>
+        </nav>
       )}
       <CartDrawer isOpen={cartOpen} onClose={() => setCartOpen(false)} />
     </header>
