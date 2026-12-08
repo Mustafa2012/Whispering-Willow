@@ -89,14 +89,14 @@ begin
   )
   select
     created_order_id,
-    (item->>'product_id')::bigint,
-    item->>'name',
-    (item->>'price')::numeric,
-    (item->>'quantity')::integer,
-    nullif(item->>'selected_size', ''),
-    nullif(item->>'selected_color', ''),
-    (item->>'total')::numeric
-  from jsonb_array_elements(order_items_payload) as order_items(item);
+    (item_data->>'product_id')::bigint,
+    item_data->>'name',
+    (item_data->>'price')::numeric,
+    (item_data->>'quantity')::integer,
+    nullif(item_data->>'selected_size', ''),
+    nullif(item_data->>'selected_color', ''),
+    (item_data->>'total')::numeric
+  from jsonb_array_elements(order_items_payload) as order_items(item_data);
 
   return jsonb_build_object('id', created_order_id, 'order_number', created_order_number);
 end;

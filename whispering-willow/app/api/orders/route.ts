@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto'
 import { NextResponse } from 'next/server'
 import { formatPrice, getInventoryKey, getProductPrice } from '@/lib/products'
 import { getProducts, isProductDatabaseConfigured } from '@/lib/products-server'
@@ -30,6 +31,32 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: 'Order history is not configured yet.' }, { status: 503 })
   }
 
+  const requestUrl = new URL(request.url)
+  const orderNumber = requestUrl.searchParams.get('orderNumber')
+  const trackingToken = request.headers.get('x-order-tracking-token')
+  if (orderNumber || trackingToken) {
+    if (!orderNumber || !trackingToken) {
+      return NextResponse.json({ error: 'Order number and tracking token are required.' }, { status: 400 })
+    }
+
+    const headers = { apikey: serviceRoleKey, Authorization: `Bearer ${serviceRoleKey}` }
+    const orderQuery = new URLSearchParams({
+      select: 'id,order_number,email,total,subtotal,discount,discount_code,delivery_charge,status,payment_method,created_at,address,gift_note',
+      order_number: `eq.${orderNumber}`,
+      tracking_token: `eq.${trackingToken}`,
+      limit: '1',
+    })
+    const orderResponse = await fetch(`${supabaseUrl}/rest/v1/orders?${orderQuery}`, { headers, cache: 'no-store' })
+    if (!orderResponse.ok) return NextResponse.json({ error: 'Unable to load this saved order.' }, { status: 500 })
+    const [order] = await orderResponse.json() as Array<{ id: number; order_number: string; email: string; total: number; subtotal: number; discount: number; discount_code?: string; delivery_charge: number; status: string; payment_method: string; created_at: string; address: string; gift_note?: string | null }>
+    if (!order) return NextResponse.json({ error: 'Saved order was not found.' }, { status: 404 })
+
+    const itemsResponse = await fetch(`${supabaseUrl}/rest/v1/order_items?select=order_id,name,price,quantity,total,selected_size,selected_color&order_id=eq.${order.id}`, { headers, cache: 'no-store' })
+    if (!itemsResponse.ok) return NextResponse.json({ error: 'Unable to load saved order items.' }, { status: 500 })
+    const items = await itemsResponse.json() as Array<{ order_id: number; name: string; price: number; quantity: number; total: number; selected_size?: string | null; selected_color?: string | null }>
+    return NextResponse.json([{ ...order, items }])
+  }
+
   const user = await getCustomerSession(request)
   const email = user?.email?.trim().toLowerCase()
   if (!user || !email) return NextResponse.json({ error: 'Please sign in to view your orders.' }, { status: 401 })
@@ -58,10 +85,9 @@ export async function POST(request: Request) {
 
   try {
     const user = await getCustomerSession(request)
-    if (!user?.email) return NextResponse.json({ error: 'Please sign in before placing an order.' }, { status: 401 })
     const body = (await request.json()) as OrderRequest
     const customerName = body.customerName?.trim()
-    const email = user.email.trim().toLowerCase()
+    const email = (user?.email || body.email)?.trim().toLowerCase()
     const phone = body.phone?.trim()
     const address = body.address?.trim()
     const paymentMethod = body.paymentMethod
@@ -69,8 +95,11 @@ export async function POST(request: Request) {
     const items = body.items || []
     const shippingSettings = await getShippingSettings()
 
-    if (!customerName || !email || !phone || !address || !paymentMethod || items.length === 0) {
+    if (!customerName || !email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !phone || !address || !paymentMethod || items.length === 0) {
       return NextResponse.json({ error: 'Customer, delivery, payment, and cart details are required.' }, { status: 400 })
+    }
+    if (discountCode && !user) {
+      return NextResponse.json({ error: 'Sign in to use discount codes.' }, { status: 401 })
     }
     if (paymentMethod !== 'cod' && paymentMethod !== 'bank_transfer') {
       return NextResponse.json({ error: 'Choose a valid payment method.' }, { status: 400 })
@@ -141,7 +170,8 @@ export async function POST(request: Request) {
     const giftPackagingCharge = body.giftPackaging ? shippingSettings.giftPackagingPrice : 0
     const total = calculateOrderTotal(subtotal, discount, deliveryCharge + giftPackagingCharge)
     const headers = { apikey: serviceRoleKey!, Authorization: `Bearer ${serviceRoleKey}`, 'Content-Type': 'application/json' }
-    const orderPayload = { user_id: user.id, customer_name: customerName, email, phone, address, payment_method: paymentMethod, transaction_reference: body.transactionReference?.trim() || null, proof_url: body.proofUrl?.trim() || null, notes: body.notes?.trim() || null, gift_packaging: body.giftPackaging === true, gift_note: giftNote || null, subtotal, discount, discount_code: discountCode || null, delivery_charge: deliveryCharge, total, status: 'pending' }
+    const guestTrackingToken = user ? null : randomBytes(32).toString('hex')
+    const orderPayload = { user_id: user?.id || null, tracking_token: guestTrackingToken, customer_name: customerName, email, phone, address, payment_method: paymentMethod, transaction_reference: body.transactionReference?.trim() || null, proof_url: body.proofUrl?.trim() || null, notes: body.notes?.trim() || null, gift_packaging: body.giftPackaging === true, gift_note: giftNote || null, subtotal, discount, discount_code: discountCode || null, delivery_charge: deliveryCharge, total, status: 'pending' }
     const orderResponse = await fetch(`${supabaseUrl}/rest/v1/rpc/create_order_with_inventory`, {
       method: 'POST',
       headers,
@@ -163,7 +193,7 @@ export async function POST(request: Request) {
     if (discountCode) {
       await fetch(`${supabaseUrl}/rest/v1/discount_codes?code=eq.${encodeURIComponent(discountCode)}`, { method: 'PATCH', headers: { ...headers, Prefer: 'return=minimal' }, body: JSON.stringify({ usage_count: discountUsageCount + 1 }) })
     }
-    return NextResponse.json({ orderNumber: order.order_number || order.id }, { status: 201 })
+    return NextResponse.json({ orderNumber: order.order_number || order.id, ...(guestTrackingToken ? { guestTrackingToken } : {}) }, { status: 201 })
   } catch (error) {
     const message = error instanceof Error ? error.message : 'Unable to create order.'
     return NextResponse.json({ error: message }, { status: 400 })

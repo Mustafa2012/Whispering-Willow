@@ -6,6 +6,7 @@ import { formatPrice } from '@/lib/products'
 import { getCustomerAuthHeaders } from '@/lib/customer-browser'
 import { CustomerReviewForm } from '@/components/customer-review-form'
 import { downloadOrderReceipt } from '@/lib/order-receipt'
+import { getGuestOrderReferences } from '@/lib/guest-orders'
 
 type CustomerOrder = {
   order_number: string
@@ -39,27 +40,50 @@ export default function OrdersPage() {
 
   useEffect(() => {
     async function loadOrders() {
-      const headers = await getCustomerAuthHeaders()
-      const authResponse = await fetch('/api/auth/me', { headers })
-      const authResult = await authResponse.json() as { authenticated: boolean }
-      if (!authResult.authenticated) {
-        setMessage('Sign in to view your orders.')
+      try {
+        const headers = await getCustomerAuthHeaders()
+        const authResponse = await fetch('/api/auth/me', { headers })
+        const authResult = await authResponse.json() as { authenticated: boolean }
+        const savedOrderReferences = getGuestOrderReferences()
+        const trackedResults = await Promise.all(savedOrderReferences.map(async (reference) => {
+          const query = new URLSearchParams({ orderNumber: reference.orderNumber })
+          const response = await fetch(`/api/orders?${query}`, {
+            headers: { 'X-Order-Tracking-Token': reference.trackingToken },
+          })
+          const result = await response.json() as CustomerOrder[] | { error?: string }
+          return response.ok
+            ? { order: (result as CustomerOrder[])[0], error: '' }
+            : { order: undefined, error: (result as { error?: string }).error || 'Unable to load a saved guest order.' }
+        }))
+        const trackedOrders = trackedResults.flatMap((result) => result.order ? [result.order] : [])
+        const trackingErrors = trackedResults.filter((result) => result.error).length
+        let accountOrders: CustomerOrder[] = []
+
+        if (authResult.authenticated) {
+          const response = await fetch('/api/orders', { headers })
+          const result = await response.json() as CustomerOrder[] | { error?: string }
+          if (!response.ok) {
+            setMessage((result as { error?: string }).error || 'Unable to load your account orders.')
+          } else {
+            accountOrders = result as CustomerOrder[]
+          }
+        }
+
+        const combinedOrders = [...new Map([...accountOrders, ...trackedOrders].map((order) => [order.order_number, order])).values()]
+        setOrders(combinedOrders)
+        if (trackingErrors) {
+          setMessage('Some saved guest orders could not be loaded. Check that you are using the browser where you placed them.')
+        } else if (combinedOrders.length === 0) {
+          setMessage(authResult.authenticated
+            ? 'No orders were found for your account or saved on this device.'
+            : 'No guest orders are saved on this device. Sign in to view orders linked to your account.')
+        }
+      } catch {
+        setMessage('Unable to load your orders. Please try again.')
+      } finally {
         setIsLoading(false)
         setIsCheckingAuth(false)
-        return
       }
-
-      const response = await fetch('/api/orders', { headers })
-      const result = await response.json() as CustomerOrder[] | { error?: string }
-      if (!response.ok) {
-        setMessage((result as { error?: string }).error || 'Unable to load your orders.')
-      } else if ((result as CustomerOrder[]).length === 0) {
-        setMessage('No orders were found for your account.')
-      } else {
-        setOrders(result as CustomerOrder[])
-      }
-      setIsLoading(false)
-      setIsCheckingAuth(false)
     }
 
     void loadOrders()
@@ -77,7 +101,7 @@ export default function OrdersPage() {
 
         {isCheckingAuth || isLoading ? <p className="mt-8 text-sm text-muted-foreground">Loading your orders...</p> : null}
 
-        {message ? <p className="mt-6 text-sm text-muted-foreground">{message}</p> : null}
+        {message ? <p className="mt-6 text-sm text-muted-foreground">{message} {!message.includes('try again') && !message.includes('could not be loaded') ? <a href="/login" className="text-primary underline">Sign in</a> : null}</p> : null}
         <div className="mt-8 space-y-5">
           {orders.map((order) => (
             <article key={order.order_number} className="rounded-2xl border border-border/70 bg-background p-5 md:p-6">

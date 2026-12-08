@@ -7,6 +7,7 @@ import { formatPrice, getProductPrice } from '@/lib/products'
 import { useCart } from '@/components/cart-provider'
 import { getCustomerAuthHeaders } from '@/lib/customer-browser'
 import { calculateOrderTotal, ORDER_DISCOUNT } from '@/lib/order-pricing'
+import { saveGuestOrderReference } from '@/lib/guest-orders'
 import {
   calculateShippingCharge,
   DEFAULT_SHIPPING_SETTINGS,
@@ -78,15 +79,20 @@ export default function CheckoutPage() {
         discountCode: discountCode || undefined,
       }),
     })
-    const result = await response.json() as { orderNumber?: string | number; error?: string }
+    const result = await response.json() as { orderNumber?: string | number; guestTrackingToken?: string; error?: string }
     if (!response.ok) {
       await refreshCart()
       setMessage(result.error || 'Unable to place order.')
       setIsSubmitting(false)
       return
     }
+    const trackingSaved = customerEmail || Boolean(
+      result.orderNumber &&
+      result.guestTrackingToken &&
+      saveGuestOrderReference({ orderNumber: String(result.orderNumber), trackingToken: result.guestTrackingToken }),
+    )
     clearCart()
-    router.push(`/checkout/success?order=${result.orderNumber}`)
+    router.push(`/checkout/success?order=${result.orderNumber}${customerEmail ? '' : `&guest=1&trackingSaved=${trackingSaved ? '1' : '0'}`}`)
   }
 
   async function uploadProof(file?: File) {
@@ -125,10 +131,6 @@ export default function CheckoutPage() {
     return <main className="flex min-h-screen flex-col items-center justify-center bg-secondary/30 px-6"><BrandLogo className="mb-6" /><p className="text-sm text-muted-foreground">Checking your account...</p></main>
   }
 
-  if (!customerEmail) {
-    return <main className="flex min-h-screen flex-col items-center justify-center bg-secondary/30 px-6"><BrandLogo className="mb-6" /><section className="max-w-md rounded-2xl border border-border/70 bg-background p-8 text-center"><h1 className="font-serif text-4xl">Sign in to checkout</h1><p className="mt-3 text-muted-foreground">Use Google to continue before placing your order.</p><a href="/login" className="mt-6 inline-block rounded-full bg-primary px-5 py-3 text-sm text-primary-foreground">Continue with Google</a></section></main>
-  }
-
   if (isLoadingShippingSettings) {
     return <main className="flex min-h-screen flex-col items-center justify-center bg-secondary/30 px-6"><BrandLogo className="mb-6" /><p className="text-sm text-muted-foreground">Loading shipping options...</p></main>
   }
@@ -139,9 +141,10 @@ export default function CheckoutPage() {
       <section className="rounded-2xl border border-border/70 bg-background p-6 md:p-8">
         <a href="/#shop" className="text-sm text-primary">Back to shop</a>
         <h1 className="mt-5 font-serif text-4xl">Checkout</h1>
+        {!customerEmail ? <p className="mt-4 rounded-xl border border-border bg-secondary/30 p-4 text-sm text-muted-foreground">Sign in to stay updated on your order across devices and use discount codes. You can still check out as a guest; your order will be saved on this device so you can track it later. <a href="/login" className="font-medium text-primary underline">Sign in</a></p> : null}
         <form onSubmit={submitOrder} className="mt-8 space-y-4">
           <input name="customerName" required placeholder="Full name" className="w-full rounded-xl border border-border bg-card px-4 py-3 text-sm outline-none" />
-          <div className="grid gap-4 sm:grid-cols-2"><input name="email" type="email" required readOnly value={customerEmail} className="w-full rounded-xl border border-border bg-card px-4 py-3 text-sm outline-none" /><input name="phone" required placeholder="Phone number" className="w-full rounded-xl border border-border bg-card px-4 py-3 text-sm outline-none" /></div>
+          <div className="grid gap-4 sm:grid-cols-2"><input name="email" type="email" required readOnly={Boolean(customerEmail)} defaultValue={customerEmail || ''} placeholder="Email address" className="w-full rounded-xl border border-border bg-card px-4 py-3 text-sm outline-none" /><input name="phone" required placeholder="Phone number" className="w-full rounded-xl border border-border bg-card px-4 py-3 text-sm outline-none" /></div>
           <textarea name="address" required rows={4} placeholder="Complete delivery address" className="w-full rounded-xl border border-border bg-card px-4 py-3 text-sm outline-none" />
           {shippingSettings.giftPackagingEnabled ? <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-border bg-card p-4">
             <span className="relative mt-0.5 inline-flex shrink-0 items-center">
@@ -188,7 +191,7 @@ export default function CheckoutPage() {
           <button disabled={isSubmitting || Boolean(shippingSettingsError)} className="w-full rounded-full bg-primary px-5 py-3 text-sm text-primary-foreground disabled:opacity-60">{isSubmitting ? 'Placing order...' : 'Place order'}</button>
         </form>
       </section>
-      <aside className="h-fit rounded-2xl border border-border/70 bg-background p-6"><h2 className="font-serif text-2xl">Order summary</h2><div className="mt-5 space-y-3">{items.map((item) => <div key={`${item.name}-${item.selectedSize || ''}-${item.selectedColor || ''}`} className="flex justify-between gap-3 text-sm"><span>{item.name}{item.isBestSeller ? <span className="ml-2 inline-flex rounded-full bg-primary px-2 py-0.5 text-[9px] font-medium uppercase tracking-wide text-primary-foreground">Best seller</span> : null}{item.selectedSize ? ` (Size ${item.selectedSize})` : ''}{item.selectedColor ? ` (${item.selectedColor})` : ''} × {item.quantity}</span><span>{formatPrice(getProductPrice(item) * item.quantity)}</span></div>)}</div><div className="mt-6 flex gap-2 border-t border-border pt-4"><input value={discountCode} onChange={(event) => setDiscountCode(event.target.value.toUpperCase())} placeholder="Discount code" className="min-w-0 flex-1 rounded-xl border border-border bg-card px-3 py-2 text-sm outline-none" /><button type="button" onClick={() => void applyDiscountCode()} className="rounded-xl bg-foreground px-3 py-2 text-xs text-background">Apply</button></div>{discountMessage ? <p className="mt-2 text-xs text-muted-foreground">{discountMessage}</p> : null}<div className="mt-4 space-y-2 border-t border-border pt-4 text-sm"><div className="flex justify-between"><span>Subtotal</span><span>{formatPrice(subtotal)}</span></div><div className="flex justify-between"><span>Discount</span><span>{appliedDiscount === 0 ? formatPrice(0) : `-${formatPrice(appliedDiscount)}`}</span></div><div className="flex justify-between"><span>Delivery charges</span><span>{deliveryCharge === 0 ? 'Free' : formatPrice(deliveryCharge)}</span></div>{giftPackaging ? <div className="flex justify-between"><span>Gift packaging</span><span>{formatPrice(shippingSettings.giftPackagingPrice)}</span></div> : null}</div>{shippingSettings.freeShippingEnabled && subtotal < shippingSettings.freeShippingThreshold ? <p className="mt-3 text-xs text-muted-foreground">Free shipping on orders of {formatPrice(shippingSettings.freeShippingThreshold)} or more.</p> : null}<div className="mt-4 flex justify-between border-t border-border pt-4 font-medium"><span>Total</span><span>{formatPrice(calculateOrderTotal(subtotal, appliedDiscount, deliveryCharge + (giftPackaging ? shippingSettings.giftPackagingPrice : 0)))}</span></div></aside>
+      <aside className="h-fit rounded-2xl border border-border/70 bg-background p-6"><h2 className="font-serif text-2xl">Order summary</h2><div className="mt-5 space-y-3">{items.map((item) => <div key={`${item.name}-${item.selectedSize || ''}-${item.selectedColor || ''}`} className="flex justify-between gap-3 text-sm"><span>{item.name}{item.isBestSeller ? <span className="ml-2 inline-flex rounded-full bg-primary px-2 py-0.5 text-[9px] font-medium uppercase tracking-wide text-primary-foreground">Best seller</span> : null}{item.selectedSize ? ` (Size ${item.selectedSize})` : ''}{item.selectedColor ? ` (${item.selectedColor})` : ''} × {item.quantity}</span><span>{formatPrice(getProductPrice(item) * item.quantity)}</span></div>)}</div>{customerEmail ? <><div className="mt-6 flex gap-2 border-t border-border pt-4"><input value={discountCode} onChange={(event) => setDiscountCode(event.target.value.toUpperCase())} placeholder="Discount code" className="min-w-0 flex-1 rounded-xl border border-border bg-card px-3 py-2 text-sm outline-none" /><button type="button" onClick={() => void applyDiscountCode()} className="rounded-xl bg-foreground px-3 py-2 text-xs text-background">Apply</button></div>{discountMessage ? <p className="mt-2 text-xs text-muted-foreground">{discountMessage}</p> : null}</> : <p className="mt-6 border-t border-border pt-4 text-xs text-muted-foreground"><a href="/login" className="text-primary underline">Sign in</a> to use a discount code.</p>}<div className="mt-4 space-y-2 border-t border-border pt-4 text-sm"><div className="flex justify-between"><span>Subtotal</span><span>{formatPrice(subtotal)}</span></div><div className="flex justify-between"><span>Discount</span><span>{appliedDiscount === 0 ? formatPrice(0) : `-${formatPrice(appliedDiscount)}`}</span></div><div className="flex justify-between"><span>Delivery charges</span><span>{deliveryCharge === 0 ? 'Free' : formatPrice(deliveryCharge)}</span></div>{giftPackaging ? <div className="flex justify-between"><span>Gift packaging</span><span>{formatPrice(shippingSettings.giftPackagingPrice)}</span></div> : null}</div>{shippingSettings.freeShippingEnabled && subtotal < shippingSettings.freeShippingThreshold ? <p className="mt-3 text-xs text-muted-foreground">Free shipping on orders of {formatPrice(shippingSettings.freeShippingThreshold)} or more.</p> : null}<div className="mt-4 flex justify-between border-t border-border pt-4 font-medium"><span>Total</span><span>{formatPrice(calculateOrderTotal(subtotal, appliedDiscount, deliveryCharge + (giftPackaging ? shippingSettings.giftPackagingPrice : 0)))}</span></div></aside>
     </div>
   </main>
 }
