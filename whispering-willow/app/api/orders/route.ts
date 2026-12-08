@@ -148,11 +148,15 @@ export async function POST(request: Request) {
       body: JSON.stringify({ order_payload: orderPayload, order_items_payload: orderItems }),
     })
     if (!orderResponse.ok) {
-      if (orderResponse.status === 404) throw new Error('Inventory order processing is not set up. Run supabase/migrations/012_inventory.sql in your Supabase SQL editor.')
-      const rpcError = await orderResponse.json() as { code?: string; message?: string }
+      const rpcError = await orderResponse.json() as { code?: string; message?: string; details?: string; hint?: string }
+      if (rpcError.code === 'PGRST202' || orderResponse.status === 404) {
+        console.error('Order creation RPC is unavailable:', rpcError)
+        throw new Error('Order processing is not set up in the database. Apply the latest Supabase migrations, then try again.')
+      }
       if (rpcError.code === 'P0001' && rpcError.message?.startsWith('OUT_OF_STOCK:')) {
         throw new Error('An item in your cart has just sold out or no longer has enough stock. Please review your cart.')
       }
+      console.error('Order creation RPC failed:', { status: orderResponse.status, ...rpcError })
       throw new Error('Unable to create order.')
     }
     const order = await orderResponse.json() as { id: number; order_number?: string }
