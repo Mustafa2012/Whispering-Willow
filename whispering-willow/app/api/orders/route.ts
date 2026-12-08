@@ -2,6 +2,7 @@ import { randomBytes } from 'node:crypto'
 import { NextResponse } from 'next/server'
 import { formatPrice, getInventoryKey, getProductPrice } from '@/lib/products'
 import { getProducts, isProductDatabaseConfigured } from '@/lib/products-server'
+import { notifyAdminsOfNewOrder } from '@/lib/admin-push-server'
 import { getCustomerSession } from '@/lib/customer-auth'
 import { calculateOrderTotal, ORDER_DISCOUNT } from '@/lib/order-pricing'
 import { calculateShippingCharge } from '@/lib/shipping-settings'
@@ -190,10 +191,16 @@ export async function POST(request: Request) {
       throw new Error('Unable to create order.')
     }
     const order = await orderResponse.json() as { id: number; order_number?: string }
+    const orderNumber = order.order_number || order.id
+    try {
+      await notifyAdminsOfNewOrder(orderNumber, total)
+    } catch (error) {
+      console.error('Unable to deliver new-order push notifications:', error)
+    }
     if (discountCode) {
       await fetch(`${supabaseUrl}/rest/v1/discount_codes?code=eq.${encodeURIComponent(discountCode)}`, { method: 'PATCH', headers: { ...headers, Prefer: 'return=minimal' }, body: JSON.stringify({ usage_count: discountUsageCount + 1 }) })
     }
-    return NextResponse.json({ orderNumber: order.order_number || order.id, ...(guestTrackingToken ? { guestTrackingToken } : {}) }, { status: 201 })
+    return NextResponse.json({ orderNumber, ...(guestTrackingToken ? { guestTrackingToken } : {}) }, { status: 201 })
   } catch (error) {
     const message = error instanceof Error ? error.message : 'Unable to create order.'
     return NextResponse.json({ error: message }, { status: 400 })

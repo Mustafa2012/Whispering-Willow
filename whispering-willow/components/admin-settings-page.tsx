@@ -62,10 +62,32 @@ export function AdminSettingsPage() {
   const [clearPassword, setClearPassword] = useState('')
   const [isClearFormOpen, setIsClearFormOpen] = useState(false)
   const [isSavingSettings, setIsSavingSettings] = useState(false)
+  const [isManagingPush, setIsManagingPush] = useState(false)
+  const [pushEnabled, setPushEnabled] = useState(false)
+  const [pushPublicKey, setPushPublicKey] = useState('')
+  const [pushSetupError, setPushSetupError] = useState('')
   const [isClearing, setIsClearing] = useState(false)
   const [message, setMessage] = useState('')
   const [clearMessage, setClearMessage] = useState('')
   const [isLoading, setIsLoading] = useState(true)
+
+  useEffect(() => {
+    if (!authorized || !('serviceWorker' in navigator) || !('PushManager' in window)) return
+    Promise.all([
+      navigator.serviceWorker.getRegistration('/service-worker.js').then(async (registration) => {
+        const subscription = await registration?.pushManager.getSubscription()
+        setPushEnabled(Boolean(subscription))
+      }),
+      fetch('/api/admin/push', { headers: { 'x-admin-password': password }, cache: 'no-store' })
+        .then(async (response) => {
+          const result = await response.json() as { publicKey?: string; error?: string }
+          if (!response.ok || !result.publicKey) throw new Error(result.error || 'Unable to configure order notifications.')
+          setPushPublicKey(result.publicKey)
+        }),
+    ]).catch((error: unknown) => {
+      setPushSetupError(error instanceof Error ? error.message : 'Unable to configure order notifications.')
+    })
+  }, [authorized, password])
 
   useEffect(() => {
     const sessionPassword = sessionStorage.getItem(adminPasswordSessionKey)
@@ -159,6 +181,69 @@ export function AdminSettingsPage() {
       setMessage(error instanceof Error ? error.message : 'Unable to save settings.')
     } finally {
       setIsSavingSettings(false)
+    }
+  }
+
+  const managePushNotifications = async () => {
+      if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) {
+        setMessage('This browser does not support push notifications.')
+        return
+      }
+
+      setIsManagingPush(true)
+      setMessage('')
+      try {
+        const headers = { 'Content-Type': 'application/json', 'x-admin-password': password }
+
+        if (pushEnabled) {
+          const registration = await navigator.serviceWorker.getRegistration('/service-worker.js')
+          const currentSubscription = await registration?.pushManager.getSubscription()
+          if (!currentSubscription) {
+            setPushEnabled(false)
+            throw new Error('This device is no longer subscribed to order notifications.')
+          }
+          const response = await fetch('/api/admin/push', {
+            method: 'DELETE',
+            headers,
+            body: JSON.stringify({ endpoint: currentSubscription.endpoint }),
+          })
+          const result = await response.json() as { error?: string }
+          if (!response.ok) throw new Error(result.error || 'Unable to disable order notifications.')
+          await currentSubscription.unsubscribe()
+          setPushEnabled(false)
+          setMessage('Order notifications disabled on this device.')
+          return
+        }
+
+        if (!pushPublicKey) throw new Error(pushSetupError || 'Web push is not configured for this deployment.')
+
+        const permission = await Notification.requestPermission()
+        if (permission !== 'granted') throw new Error('Allow notifications in your browser settings to receive order alerts.')
+        const registration = await navigator.serviceWorker.register('/service-worker.js')
+        const applicationServerKey = Uint8Array.from(
+          atob(pushPublicKey.replace(/-/g, '+').replace(/_/g, '/')),
+          (character) => character.charCodeAt(0),
+        )
+        const subscription = await registration.pushManager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey,
+        })
+        const saveResponse = await fetch('/api/admin/push', {
+          method: 'POST',
+          headers,
+          body: JSON.stringify(subscription),
+        })
+        const saveResult = await saveResponse.json() as { error?: string }
+        if (!saveResponse.ok) {
+          await subscription.unsubscribe()
+          throw new Error(saveResult.error || 'Unable to save this device for order notifications.')
+        }
+        setPushEnabled(true)
+        setMessage('This device will receive a notification whenever a new order is placed.')
+      } catch (error) {
+        setMessage(error instanceof Error ? error.message : 'Unable to update order notifications.')
+      } finally {
+        setIsManagingPush(false)
     }
   }
 
@@ -363,6 +448,14 @@ export function AdminSettingsPage() {
                 {isSavingSettings ? 'Saving...' : 'Save payment and shipping'}
               </button>
             </form>
+          </section>
+
+          <section className="rounded-2xl border border-border/70 bg-background p-5 md:p-7">
+            <h2 className="font-serif text-3xl text-foreground">Order notifications</h2>
+            <p className="mt-2 max-w-2xl text-sm text-muted-foreground">Enable browser push on this device to receive an alert whenever an order is placed, even when the admin dashboard is closed. Each admin device must enable notifications separately.</p>
+            <button type="button" onClick={() => void managePushNotifications()} disabled={isManagingPush} className="mt-5 rounded-full bg-primary px-5 py-2.5 text-sm text-primary-foreground disabled:opacity-60">
+              {isManagingPush ? 'Updating...' : pushEnabled ? 'Disable notifications on this device' : 'Enable notifications on this device'}
+            </button>
           </section>
 
           <section className="rounded-2xl border border-border/70 bg-background p-5 md:p-7">
