@@ -10,6 +10,7 @@ import { useCart } from '@/components/cart-provider'
 type ProductGridProps = {
   products: Product[]
   categories: StoreCategory[]
+  initialSearch?: string
 }
 
 type ProductCardProps = {
@@ -69,11 +70,11 @@ function ProductCard({ product, added, onAdd, widthClassName }: ProductCardProps
   )
 }
 
-export function ProductGrid({ products, categories: storeCategories }: ProductGridProps) {
+export function ProductGrid({ products, categories: storeCategories, initialSearch = '' }: ProductGridProps) {
   const { addItem } = useCart()
   const [category, setCategory] = useState('All')
   const [sort, setSort] = useState('newest')
-  const [search, setSearch] = useState('')
+  const [search, setSearch] = useState(initialSearch)
   const [filtersOpen, setFiltersOpen] = useState(false)
   const [addedProductName, setAddedProductName] = useState<string | null>(null)
   const addedTimeout = useRef<ReturnType<typeof setTimeout> | null>(null)

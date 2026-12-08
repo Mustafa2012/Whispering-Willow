@@ -9,13 +9,15 @@ import { getProducts } from '@/lib/products-server'
 import { getPublishedReviews } from '@/lib/reviews-server'
 import { getShippingSettings } from '@/lib/shipping-settings-server'
 
-export default async function Page() {
-  const [products, reviews, shippingSettings, categories] = await Promise.all([
+export default async function Page({ searchParams }: { searchParams: Promise<{ search?: string | string[] }> }) {
+  const [products, reviews, shippingSettings, categories, params] = await Promise.all([
     getProducts(),
     getPublishedReviews(),
     getShippingSettings(),
     getCategories(),
+    searchParams,
   ])
+  const searchQuery = typeof params.search === 'string' ? params.search.trim() : ''
 
   return (
     <>
@@ -28,9 +30,15 @@ export default async function Page() {
         categories={categories}
       />
       <main>
-        <BannerCarousel />
-        <CategoryCarousel products={products} categories={categories} />
-        <ProductGrid products={products} categories={categories} />
+        {searchQuery ? (
+          <ProductGrid products={products} categories={categories} initialSearch={searchQuery} />
+        ) : (
+          <>
+            <BannerCarousel />
+            <CategoryCarousel products={products} categories={categories} />
+            <ProductGrid products={products} categories={categories} />
+          </>
+        )}
         <StoreReviews reviews={reviews} />
       </main>
       <SiteFooter categories={categories} />
