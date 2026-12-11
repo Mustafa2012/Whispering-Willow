@@ -17,21 +17,26 @@ export async function getShippingSettings(): Promise<ShippingSettings> {
     return DEFAULT_SHIPPING_SETTINGS
   }
 
-  const response = await fetch(
-    `${supabaseUrl}/rest/v1/store_settings?select=announcement_bar_enabled,announcement_bar_text,delivery_charge,free_shipping_enabled,free_shipping_threshold,bank_name,bank_account_name,bank_account_number,bank_transfer_enabled,gift_packaging_enabled,gift_packaging_price&id=eq.true&limit=1`,
-    {
-      headers: {
-        apikey: serviceRoleKey!,
-        Authorization: `Bearer ${serviceRoleKey}`,
+  let response: Response
+  try {
+    response = await fetch(
+      `${supabaseUrl}/rest/v1/store_settings?select=announcement_bar_enabled,announcement_bar_text,delivery_charge,free_shipping_enabled,free_shipping_threshold,bank_name,bank_account_name,bank_account_number,bank_transfer_enabled,gift_packaging_enabled,gift_packaging_price&id=eq.true&limit=1`,
+      {
+        headers: {
+          apikey: serviceRoleKey!,
+          Authorization: `Bearer ${serviceRoleKey}`,
+        },
+        cache: 'no-store',
       },
-      cache: 'no-store',
-    },
-  )
+    )
+  } catch (error) {
+    console.error('Unable to reach the shipping settings database:', error)
+    return DEFAULT_SHIPPING_SETTINGS
+  }
 
   if (!response.ok) {
-    throw new Error(
-      'Unable to load shipping settings. Ensure the latest Supabase migrations have been applied.',
-    )
+    console.error(`Unable to load shipping settings (status ${response.status}); using the default settings.`)
+    return DEFAULT_SHIPPING_SETTINGS
   }
 
   const [row] = (await response.json()) as Array<{

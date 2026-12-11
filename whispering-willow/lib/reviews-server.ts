@@ -22,10 +22,16 @@ async function fetchReviews(query: string, missingTableIsEmpty = false): Promise
   noStore()
   if (!isReviewDatabaseConfigured()) return []
 
-  const response = await fetch(`${supabaseUrl}/rest/v1/store_reviews?${query}`, {
-    headers: headers(),
-    cache: 'no-store',
-  })
+  let response: Response
+  try {
+    response = await fetch(`${supabaseUrl}/rest/v1/store_reviews?${query}`, {
+      headers: headers(),
+      cache: 'no-store',
+    })
+  } catch (error) {
+    console.error('Unable to reach the reviews database:', error)
+    return []
+  }
 
   if ((response.status === 404 || response.status === 400) && missingTableIsEmpty) {
     const errorText = await response.text()
@@ -33,7 +39,10 @@ async function fetchReviews(query: string, missingTableIsEmpty = false): Promise
       return []
     }
   }
-  if (!response.ok) throw new Error('Unable to load store reviews.')
+  if (!response.ok) {
+    console.error(`Unable to load store reviews (status ${response.status}); continuing without reviews.`)
+    return []
+  }
   return await response.json() as StoreReview[]
 }
 

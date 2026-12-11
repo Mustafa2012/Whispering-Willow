@@ -14,19 +14,26 @@ export async function getCategories(): Promise<StoreCategory[]> {
     return DEFAULT_STORE_CATEGORIES
   }
 
-  const response = await fetch(
-    `${supabaseUrl}/rest/v1/store_categories?select=name,display_image&order=name.asc`,
-    {
-      headers: {
-        apikey: serviceRoleKey!,
-        Authorization: `Bearer ${serviceRoleKey}`,
+  let response: Response
+  try {
+    response = await fetch(
+      `${supabaseUrl}/rest/v1/store_categories?select=name,display_image&order=name.asc`,
+      {
+        headers: {
+          apikey: serviceRoleKey!,
+          Authorization: `Bearer ${serviceRoleKey}`,
+        },
+        cache: 'no-store',
       },
-      cache: 'no-store',
-    },
-  )
+    )
+  } catch (error) {
+    console.error('Unable to reach the categories database:', error)
+    return DEFAULT_STORE_CATEGORIES
+  }
 
   if (!response.ok) {
-    throw new Error('Unable to load categories. Ensure the latest Supabase migrations have been applied.')
+    console.error(`Unable to load categories from Supabase (status ${response.status}); using the local categories.`)
+    return DEFAULT_STORE_CATEGORIES
   }
 
   return (await response.json() as Array<{ name: string; display_image: string }>).map((category) => ({

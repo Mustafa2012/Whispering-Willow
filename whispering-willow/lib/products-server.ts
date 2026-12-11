@@ -43,7 +43,13 @@ export async function getProducts(): Promise<Product[]> {
     })
   }
 
-  let response = await fetchProducts()
+  let response: Response
+  try {
+    response = await fetchProducts()
+  } catch (error) {
+    console.error('Unable to reach the products database:', error)
+    return defaultProducts
+  }
   while (!response.ok && (response.status === 400 || response.status === 404)) {
     const errorBody = await response.text()
     const missingSizes: boolean = hasSizesColumn && /\bsizes\b/i.test(errorBody)
@@ -69,7 +75,10 @@ export async function getProducts(): Promise<Product[]> {
     response = await fetchProducts()
   }
 
-  if (!response.ok) throw new Error(`Supabase products request failed with status ${response.status}.`)
+  if (!response.ok) {
+    console.error(`Unable to load products from Supabase (status ${response.status}); using the local catalog.`)
+    return defaultProducts
+  }
 
   type ProductRow = Product & { is_active?: boolean; is_best_seller?: boolean; discounted_price?: number | null }
   const normalizeRows = (rows: ProductRow[]): Product[] =>
